@@ -62,10 +62,18 @@ fn lead_row(search: usize, taskview: bool, trash: bool) -> &'static [i32] {
     }
 }
 
+/// Default size for navigation glyphs (Gear, Search, Task View, Recycle Bin) when `NavigationIconPx` is Auto (0):
+/// 19 logical px so they read clearly beside app icons, clamped to fit compressed slots and stay smaller than explicit 24 px.
+pub(crate) fn auto_lead_px(scale: f32, slot: i32) -> i32 {
+    let margin = (scale as i32).max(1);
+    ((19.0 * scale).round() as i32).min(slot - 2 * margin).max(1)
+}
+
 /// The gear, compressed buttons and power group can have three different slot sizes.
 /// Each caller restores the original font before the next lookup.
 unsafe fn navigation_font(cell: RECT, fallback: HFONT) -> HFONT {
-    let Some(px) = crate::paint::navigation_px(cell) else { return fallback };
+    let px = crate::paint::navigation_px(cell)
+        .unwrap_or_else(|| auto_lead_px(display_scale(), (cell.right - cell.left).min(cell.bottom - cell.top)));
     symbol_font(px, fallback)
 }
 
@@ -89,7 +97,7 @@ unsafe fn symbol_font(px: i32, fallback: HFONT) -> HFONT {
 /// The `glyph` of a one-slot button in `cell`, over its highlight.
 pub(crate) unsafe fn lead_icon(dc: HDC, glyph: &str, cell: RECT, hot: bool, f_glyph: HFONT) {
     SelectObject(dc, navigation_font(cell, f_glyph));
-    text(dc, glyph, cell, if hot { icon_ink() } else { mix(pal().dim, icon_ink(), 0.5) }, DT_CENTER);
+    text(dc, glyph, cell, if hot { icon_ink() } else { mix(pal().dim, icon_ink(), 0.85) }, DT_CENTER);
     SelectObject(dc, f_glyph);
 }
 
@@ -97,7 +105,7 @@ pub(crate) unsafe fn lead_icon(dc: HDC, glyph: &str, cell: RECT, hot: bool, f_gl
 pub(crate) unsafe fn search_field(dc: HDC, rc: RECT, f_glyph: HFONT) {
     let glass = RECT { right: rc.left + sc(36), ..rc };
     SelectObject(dc, navigation_font(glass, f_glyph));
-    text(dc, SEARCH_GLYPH, glass, pal().dim, DT_CENTER);
+    text(dc, SEARCH_GLYPH, glass, mix(pal().dim, icon_ink(), 0.85), DT_CENTER);
     SelectObject(dc, bar_fonts()[0]);
     let at = RECT { left: rc.left + sc(38), right: rc.right - sc(8), ..rc };
     match fly::typed().filter(|q| !q.is_empty()) {
@@ -136,7 +144,20 @@ pub(crate) unsafe fn paint_lead(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, c
             continue;
         }
         let rc = cell(at, len);
-        glow(dc, k, hot == k, rc, pal().bg, pal().hover, sc(8));
+        glow(dc, k, hot == k, rc, pal().bg, pal().hover, if style().is_win11() { sc(4) } else { sc(8) });
         lead_icon(dc, glyph, rc, hot == k, f_glyph);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn auto_lead_px_scales_and_clamps_in_narrow_slots() {
+        assert_eq!(auto_lead_px(1.0, 48), 19);
+        assert_eq!(auto_lead_px(1.5, 72), 29);
+        assert_eq!(auto_lead_px(1.0, 16), 14);
+        assert_eq!(auto_lead_px(1.0, 0), 1);
     }
 }
