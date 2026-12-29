@@ -102,7 +102,7 @@ fn key_row(index: usize) -> Row {
 }
 
 const SHOT_TEMPLATE: &str = "\
-# WinRust screenshots. Save the file and the next screenshot uses it.
+# WinRusty screenshots. Save the file and the next screenshot uses it.
 # folder = D:\\Screenshots
 # name: %Y %m %d %H %M %S, %window (the program in front), %%
 name = Screenshot %Y-%m-%d %H-%M-%S

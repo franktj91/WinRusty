@@ -106,7 +106,7 @@ fn label() -> &'static str {
 }
 
 unsafe fn transfer(export: bool) {
-    let Some(file) = pick_file(WIN.get(), export, "WinRust (*.wrbar)\0*.wrbar\0", "wrbar", "WinRust.wrbar") else { return };
+    let Some(file) = pick_file(WIN.get(), export, "WinRusty (*.wrbar)\0*.wrbar\0", "wrbar", "WinRusty.wrbar") else { return };
     let path = Path::new(&file);
     let result = if export {
         write(path, Snapshot::current()).map(|_| path.to_owned())

@@ -16,7 +16,7 @@ pub(crate) fn win7_aero() -> bool {
 
 /// Exact native Windows 11 Fluent taskbar mode.
 pub(crate) fn win11_fluent() -> bool {
-    style() == Style::Win11Fluent
+    matches!(style(), Style::Win11Fluent | Style::Win11FluentLight)
 }
 
 /// Start button before Search and Task View: always on in Windows 11 styles (matching native Win11), or opt-in elsewhere.

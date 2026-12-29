@@ -55,9 +55,7 @@ pub unsafe fn paint_status(h: HWND) {
     }
 
     let strip = rc(0, cr.bottom - sc(STATUS_H), cr.right, cr.bottom);
-    let bg = CreateSolidBrush(pal().bg);
-    FillRect(dc, &strip, bg);
-    DeleteObject(bg);
+    fill_rect_solid(dc, &strip, pal().bg);
     winrust_common::style::backdrop(dc, strip, sc(100) as f32 / 100.0);
     fill(dc, rc(0, strip.top, cr.right, strip.top + 1), pal().line, 0); // hairline above the status line
     let snap = ST.with(|c| {
@@ -90,15 +88,24 @@ pub unsafe fn paint_status(h: HWND) {
             t!("Размер", "Size", ar: "الحجم", ja: "サイズ", pt: "Tamanho", zh: "大小", es: "Tamaño", de: "Größe", fr: "Taille", tr: "Boyut", tw: "大小", ko: "크기", uk: "Розмір", pl: "Rozmiar"),
         ][SORT_COL.load(Relaxed).min(3)];
         let right = format!("{by} {}", if SORT_ASC.load(Relaxed) { "\u{2191}" } else { "\u{2193}" });
-        let f = font(12, 400, ui_face()) as HFONT;
+        let f = kept_font(12, 400, ui_face()) as HFONT;
         let of = SelectObject(dc, f);
         SetBkMode(dc, TRANSPARENT as i32);
-        text(dc, &left, rc(strip.left + sc(14), strip.top, strip.right / 2, strip.bottom), pal().dim, DT_LEFT);
+        let right_w = if !drives && !right.is_empty() {
+            let wide = w(&right);
+            let mut sz = SIZE { cx: 0, cy: 0 };
+            let len = wide.len().saturating_sub(1) as i32;
+            if GetTextExtentPoint32W(dc, wide.as_ptr(), len, &mut sz) != 0 { sz.cx } else { 0 }
+        } else {
+            0
+        };
+        let left_r = (strip.right - sc(24) - right_w).max(strip.left + sc(14));
+        text(dc, &left, rc(strip.left + sc(14), strip.top, left_r, strip.bottom), pal().dim, DT_LEFT);
         if !drives {
-            text(dc, &right, rc(strip.right / 2, strip.top, strip.right - sc(14), strip.bottom), pal().dim, DT_RIGHT);
+            let right_l = (strip.right - sc(14) - right_w).max(left_r);
+            text(dc, &right, rc(right_l, strip.top, strip.right - sc(14), strip.bottom), pal().dim, DT_RIGHT);
         }
         SelectObject(dc, of);
-        DeleteObject(f);
     }
     BitBlt(wdc, 0, strip.top, cr.right, sc(STATUS_H), dc, 0, strip.top, SRCCOPY);
     EndPaint(h, &ps);

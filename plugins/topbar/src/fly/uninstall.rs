@@ -137,7 +137,7 @@ fn forget(family: String) {
 
 fn failed(name: &str, why: &str) {
     let text = tf!("Не удалось удалить «{}».\n\n{}", "Could not uninstall \"{}\".\n\n{}", ar: "تعذّر إلغاء تثبيت \"{}\".\n\n{}", ja: "「{}」をアンインストールできませんでした。\n\n{}", pt: "Não foi possível desinstalar \"{}\".\n\n{}", zh: "无法卸载“{}”。\n\n{}", cs: "„{}“ se nepodařilo odinstalovat.\n\n{}", es: "No se pudo desinstalar «{}».\n\n{}", de: "„{}“ konnte nicht deinstalliert werden.\n\n{}", fr: "Impossible de désinstaller « {} ».\n\n{}", tr: "\"{}\" kaldırılamadı.\n\n{}", tw: "無法解除安裝「{}」。\n\n{}", ko: "\"{}\"을(를) 제거하지 못했습니다.\n\n{}", uk: "Не вдалося видалити «{}».\n\n{}", pl: "Nie udało się odinstalować „{}”.\n\n{}", name, why);
-    unsafe { MessageBoxW(null_mut(), wide(&text).as_ptr(), wide("WinRust").as_ptr(), MB_OK | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND) };
+    unsafe { MessageBoxW(null_mut(), wide(&text).as_ptr(), wide("WinRusty").as_ptr(), MB_OK | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND) };
 }
 
 #[cfg(test)]

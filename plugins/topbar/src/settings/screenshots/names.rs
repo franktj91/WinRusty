@@ -44,7 +44,7 @@ pub(super) unsafe fn rows(rows: &mut Vec<Row>, name: &str) {
     rows.push(head(t!("Имя файла снимка", "Screenshot file name", ar: "اسم ملف لقطة الشاشة", zh: "截图文件名", tw: "螢幕擷取檔名", ja: "スクリーンショットのファイル名", pt: "Nome do arquivo da captura", cs: "Název souboru snímku", es: "Nombre de archivo de la captura", de: "Dateiname für Screenshots", fr: "Nom du fichier de capture", tr: "Ekran görüntüsü dosya adı", ko: "스크린샷 파일 이름", uk: "Ім’я файлу знімка", pl: "Nazwa pliku zrzutu ekranu")));
     for style in STYLES {
         let current = prefix.clone();
-        rows.push(radio(shotcfg::file_name(style, date, "WinRust"), style == suffix, move || {
+        rows.push(radio(shotcfg::file_name(style, date, "WinRusty"), style == suffix, move || {
             let _ = save(&current, style);
         }));
     }
@@ -59,7 +59,7 @@ pub(super) unsafe fn rows(rows: &mut Vec<Row>, name: &str) {
         let edit = prefix.clone();
         rows.push(Row::new(t!("Префикс имени файла", "File name prefix", ar: "بادئة اسم الملف", zh: "文件名前缀", tw: "檔名前綴", ja: "ファイル名の接頭辞", pt: "Prefixo do nome do arquivo", cs: "Předpona názvu souboru", es: "Prefijo del nombre de archivo", de: "Dateinamenpräfix", fr: "Préfixe du nom de fichier", tr: "Dosya adı öneki", ko: "파일 이름 접두사", uk: "Префікс імені файлу", pl: "Prefiks nazwy pliku"), Kind::Action, move |_| open_field(FieldMode::ShotPrefix, edit.clone())).hint(&prefix));
     }
-    let example = shotcfg::file_name(&template(&prefix, suffix), date, "WinRust");
+    let example = shotcfg::file_name(&template(&prefix, suffix), date, "WinRusty");
     rows.push(Row::new(format!("{example}.{ext}"), Kind::Note, |_| {}));
 }
 
@@ -80,7 +80,7 @@ mod tests {
         unsafe { rows(&mut page, "旧%window"); }
         FIELD.take();
         assert!(page.iter().any(|r| matches!(r.kind, Kind::Field) && r.label == "新% "));
-        assert!(page.last().unwrap().label.starts_with("新% WinRust."));
+        assert!(page.last().unwrap().label.starts_with("新% WinRusty."));
     }
 
     #[test]

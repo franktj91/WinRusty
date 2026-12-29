@@ -4,7 +4,7 @@ use super::*;
 pub(super) use super::appbar::appbar_answer;
 #[cfg(test)]
 pub(super) use super::appbar::{appbar_request, taskbar_strip};
-use super::msg::{TRAY_DATA, tray_msg};
+use super::msg::{TRAY_DATA, tray_msg_ex};
 
 /// WM_COPYDATA (dwData 3) from Shell_NotifyIconGetRect: u32 magic, u32 op, size, pad, hWnd@16 uID@20 guid@24.
 /// Op 1 wants the icon's left / top, op 2 its width / height, packed in one LRESULT.
@@ -124,6 +124,18 @@ fn notify_state(explorer: usize, fullscreen: bool, quiet: bool) -> LRESULT {
     }
 }
 
+thread_local! {
+    static EXPLORER_COOLDOWN: Cell<u64> = const { Cell::new(0) };
+}
+
+unsafe fn explorer_forward_allowed() -> bool {
+    now_ms() >= EXPLORER_COOLDOWN.get()
+}
+
+unsafe fn note_explorer_timeout() {
+    EXPLORER_COOLDOWN.set(now_ms().saturating_add(2_000));
+}
+
 pub(crate) unsafe extern "system" fn tray_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     if msg == super::delivery::SHARED_DELIVERY && super::delivery::release(lp) {
         return 0;
@@ -158,18 +170,22 @@ pub(crate) unsafe extern "system" fn tray_proc(hwnd: HWND, msg: u32, wp: WPARAM,
     }
     if msg == NOTIFY_STATE {
         let (other, mut said) = (find_other("Shell_TrayWnd"), 0usize);
-        if !other.is_null() {
-            SendMessageTimeoutW(other, msg, wp, lp, SMTO_ABORTIFHUNG, 300, &mut said);
+        if !other.is_null() && explorer_forward_allowed() {
+            if SendMessageTimeoutW(other, msg, wp, lp, SMTO_ABORTIFHUNG, 80, &mut said) == 0 {
+                note_explorer_timeout();
+            }
         }
         return notify_state(said, FULLSCREEN.load(Relaxed), quiet::on());
     }
     if msg == WM_COPYDATA {
         let c = &*(lp as *const Cds);
         if c.dw == 1 && c.cb as usize >= TRAY_DATA && !c.p.is_null() {
-            let (ok, changed) = tray_msg(std::slice::from_raw_parts(c.p, c.cb as usize));
+            let (ok, changed, icon_changed) = tray_msg_ex(std::slice::from_raw_parts(c.p, c.cb as usize));
             if changed {
                 second::invalidate(); // the icons kept on the other monitors' bars
-                crate::icon_contrast::clear_cache(); // replaced or removed icons may free handles the next icon reuses
+                if icon_changed {
+                    crate::icon_contrast::clear_cache(); // replaced or removed icons may free handles the next icon reuses
+                }
                 let bar = BAR.load(Relaxed) as HWND;
                 if IsWindowVisible(TRAYFLY.get()) != 0 {
                     fly_refresh(); // startup apps can add another row while the overflow is open
@@ -190,7 +206,9 @@ pub(crate) unsafe extern "system" fn tray_proc(hwnd: HWND, msg: u32, wp: WPARAM,
         let other = find_other("Shell_TrayWnd");
         if !other.is_null() {
             let mut r = 0usize;
-            SendMessageTimeoutW(other, msg, wp, lp, SMTO_ABORTIFHUNG, 300, &mut r);
+            if explorer_forward_allowed() && SendMessageTimeoutW(other, msg, wp, lp, SMTO_ABORTIFHUNG, 80, &mut r) == 0 {
+                note_explorer_timeout();
+            }
             return r as LRESULT;
         }
         if c.dw == 0 && c.cb >= 0x34 && !c.p.is_null() {

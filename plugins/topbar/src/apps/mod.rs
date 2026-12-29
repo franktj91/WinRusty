@@ -4,10 +4,12 @@
 use super::*;
 
 const MAX_AUMID_RETRIES: u8 = 3;
+const MAX_EXE_ICON_RETRIES: u8 = 3;
 
 thread_local! {
     pub(super) static EXE_CACHE: RefCell<HashMap<usize, (u32, String)>> = RefCell::new(HashMap::new()); // hwnd -> (pid, exe): refresh runs twice a second
     pub(super) static EXE_ICONS: RefCell<HashMap<String, HICON>> = RefCell::new(HashMap::new()); // crisp icons of running apps, by exe
+    pub(super) static EXE_ICON_FAILS: RefCell<HashMap<String, u8>> = RefCell::new(HashMap::new()); // bounded retries for null exe icon lookups
     static AUMID_FAILS: RefCell<HashMap<(String, i32), u8>> = RefCell::new(HashMap::new()); // bounded retries for transient shell:AppsFolder failures, keyed by (aumid, px)
 }
 
@@ -63,7 +65,7 @@ use icons::{is_apps_folder, family_app_id, with_app_ids, AppIds};
 #[cfg(test)]
 use process::{may_sweep_descendants};
 #[cfg(test)]
-use win_icon::{cached_aumid_icon, cached_icon_with, own_app_id, store_aumid};
+use win_icon::{cached_aumid_icon, cached_icon_retry_with, cached_icon_with, own_app_id, store_aumid};
 
 #[cfg(test)]
 mod tests {
@@ -253,5 +255,29 @@ mod tests {
         let third = cached_icon_with(&cache, "transient.exe", || { calls += 1; 99 }, |v| v == 0, |_| {});
         assert_eq!(third, 42);
         assert_eq!(calls, 2);
+    }
+
+    #[test]
+    fn exe_icon_retry_recovers_on_transient_null_and_caps_after_limit() {
+        let cache = RefCell::new(HashMap::<String, usize>::new());
+        let fails = RefCell::new(HashMap::<String, u8>::new());
+
+        // Transient null recovers on next attempt.
+        let mut transient_calls = 0;
+        let first = cached_icon_retry_with(&cache, &fails, "transient.exe", MAX_EXE_ICON_RETRIES, 0, || { transient_calls += 1; 0 }, |v| v == 0, |_| {});
+        assert_eq!((first, transient_calls), (0, 1));
+        assert_eq!(fails.borrow().get("transient.exe").copied(), Some(1));
+        let second = cached_icon_retry_with(&cache, &fails, "transient.exe", MAX_EXE_ICON_RETRIES, 0, || { transient_calls += 1; 77 }, |v| v == 0, |_| {});
+        assert_eq!((second, transient_calls), (77, 2));
+        assert!(!fails.borrow().contains_key("transient.exe"));
+        assert_eq!(cache.borrow().get("transient.exe").copied(), Some(77));
+
+        // Persistent nulls stop retrying after MAX_EXE_ICON_RETRIES consecutive failures.
+        let mut cap_calls = 0;
+        for _ in 0..(MAX_EXE_ICON_RETRIES + 2) {
+            assert_eq!(cached_icon_retry_with(&cache, &fails, "missing.exe", MAX_EXE_ICON_RETRIES, 0, || { cap_calls += 1; 0 }, |v| v == 0, |_| {}), 0);
+        }
+        assert_eq!(cap_calls, MAX_EXE_ICON_RETRIES as usize);
+        assert_eq!(fails.borrow().get("missing.exe").copied(), Some(MAX_EXE_ICON_RETRIES));
     }
 }

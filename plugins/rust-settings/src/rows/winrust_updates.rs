@@ -134,7 +134,7 @@ pub(crate) fn winrust_update_rows() -> Vec<Row> {
     };
 
     let mut rows = vec![
-        head("WinRust"),
+        head("WinRusty"),
         Row::Info(t!("Установленная версия", "Installed version", ar: "الإصدار المثبّت", ja: "インストール済みバージョン", pt: "Versão instalada", zh: "已安装版本", es: "Versión instalada", de: "Installierte Version", fr: "Version installée", tr: "Kurulu sürüm", tw: "已安裝版本", ko: "설치된 버전", uk: "Встановлена версія", pl: "Zainstalowana wersja").into(), winrust_version()),
         Row::Info(t!("Состояние", "Status", ar: "الحالة", ja: "状態", pt: "Status", zh: "状态", es: "Estado", de: "Status", fr: "État", tr: "Durum", tw: "狀態", ko: "상태", uk: "Стан", pl: "Stan").into(), status),
     ];
@@ -153,7 +153,7 @@ pub(crate) fn winrust_update_rows() -> Vec<Row> {
     ));
     if !st.busy {
         rows.push(Row::Item(
-            t!("Проверить обновления WinRust", "Check for WinRust updates", ar: "التحقق من تحديثات WinRust", ja: "WinRust の更新を確認", pt: "Procurar atualizações do WinRust", zh: "检查 WinRust 更新", es: "Buscar actualizaciones de WinRust", de: "Nach WinRust-Updates suchen", fr: "Rechercher des mises à jour de WinRust", tr: "WinRust güncellemelerini denetle", tw: "檢查 WinRust 更新", ko: "WinRust 업데이트 확인", uk: "Перевірити оновлення WinRust", pl: "Sprawdź aktualizacje WinRust").into(),
+            t!("Проверить обновления WinRusty", "Check for WinRusty updates", ar: "التحقق من تحديثات WinRusty", ja: "WinRusty の更新を確認", pt: "Procurar atualizações do WinRusty", zh: "检查 WinRusty 更新", es: "Buscar actualizaciones de WinRusty", de: "Nach WinRusty-Updates suchen", fr: "Rechercher des mises à jour de WinRusty", tr: "WinRusty güncellemelerini denetle", tw: "檢查 WinRusty 更新", ko: "WinRusty 업데이트 확인", uk: "Перевірити оновлення WinRusty", pl: "Sprawdź aktualizacje WinRusty").into(),
             String::new(),
             Cmd::WinRustUpdate,
         ));

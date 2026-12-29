@@ -258,6 +258,7 @@ unsafe fn reload_icons_now() {
     });
     paint::clear_exe_icons();
     thumbs::clear_exe_cards();
+    EXE_ICON_FAILS.with_borrow_mut(|m| m.clear());
     AUMID_FAILS.with_borrow_mut(|m| m.clear());
     META.with_borrow_mut(|m| m.clear());
     fly::clear_icons();

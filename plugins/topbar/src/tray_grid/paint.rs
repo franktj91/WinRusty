@@ -5,12 +5,13 @@ use super::*;
 /// Paints the horizontal system status group (language, network, volume, PC battery, connected devices) on one grid.
 pub(crate) unsafe fn paint_system_h(dc: HDC, l: &Layout, hot: i32, top: i32, bot: i32, f_txt: HFONT, f_bold: HFONT) {
     let g = metrics();
+    let r = if style().is_win11() { sc(4) } else { sc(8) };
     let cell = |x: i32, len: i32| RECT { left: x, top, right: x + len, bottom: bot };
     let mid = (top + bot) / 2;
     let tb = RECT { left: l.sys.0, top, right: l.sys.1, bottom: bot };
     let lw = sc(lang_slot());
     if lw > 0 {
-        glow(dc, LANG, hot == LANG, cell(tb.left, lw), pal().bg, pal().hover, sc(8));
+        glow(dc, LANG, hot == LANG, cell(tb.left, lw), pal().bg, pal().hover, r);
     }
     let devs = crate::devbat::list();
     let (pct, ac) = BAT.get();
@@ -22,7 +23,7 @@ pub(crate) unsafe fn paint_system_h(dc: HDC, l: &Layout, hot: i32, top: i32, bot
         press_t(WIFI_I).max(press_t(VOL_I)).max(press_t(BAT_I)),
     );
     if has_grp && (tg > 0.01 || pg > 0.0) {
-        fill(dc, grp, mix(mix(pal().bg, tray::hover::color(), tg), pal().accent, 0.5 * pg), sc(8));
+        fill(dc, grp, mix(mix(pal().bg, tray::hover::color(), tg), pal().accent, 0.5 * pg), r);
     }
     if lw > 0 {
         SelectObject(dc, f_bold);
@@ -70,11 +71,12 @@ pub(crate) unsafe fn paint_system_h(dc: HDC, l: &Layout, hot: i32, top: i32, bot
 /// Paints the vertical side-bar system status group (language, network, volume, PC battery) on the same grid.
 pub(crate) unsafe fn paint_system_v(dc: HDC, l: &Layout, hot: i32, lft: i32, rgt: i32, f_small: HFONT, f_bold: HFONT) {
     let g = metrics();
+    let r = if style().is_win11() { sc(4) } else { sc(8) };
     let cx = (lft + rgt) / 2;
     let cell = |y: i32, len: i32| RECT { left: lft, top: y, right: rgt, bottom: y + len };
     let lw = sc(lang_slot());
     if lw > 0 {
-        glow(dc, LANG, hot == LANG, cell(l.sys.0, lw), pal().bg, pal().hover, sc(8));
+        glow(dc, LANG, hot == LANG, cell(l.sys.0, lw), pal().bg, pal().hover, r);
     }
     let (pct, ac) = BAT.get();
     let (nw, vw) = (sc(net_slot()), sc(vol_slot()));
@@ -86,7 +88,7 @@ pub(crate) unsafe fn paint_system_v(dc: HDC, l: &Layout, hot: i32, lft: i32, rgt
         press_t(WIFI_I).max(press_t(VOL_I)).max(press_t(BAT_I)),
     );
     if has_grp && (tg > 0.01 || pg > 0.0) {
-        fill(dc, grp, mix(mix(pal().bg, tray::hover::color(), tg), pal().accent, 0.5 * pg), sc(8));
+        fill(dc, grp, mix(mix(pal().bg, tray::hover::color(), tg), pal().accent, 0.5 * pg), r);
     }
     if lw > 0 {
         SelectObject(dc, f_bold);

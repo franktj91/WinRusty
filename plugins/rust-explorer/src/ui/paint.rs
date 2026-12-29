@@ -239,7 +239,16 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
             text(dc, &if recent() { recent_label().to_string() } else { tf!("Результаты для «{q}»", "Results for \u{201C}{q}\u{201D}", ar: "نتائج “{q}”", ja: "「{q}」の検索結果", pt: "Resultados para \u{201C}{q}\u{201D}", zh: "“{q}”的搜索结果", es: "Resultados de «{q}»", de: "Ergebnisse für „{q}“", fr: "Résultats pour « {q} »", tr: "\u{201C}{q}\u{201D} için sonuçlar", tw: "「{q}」的搜尋結果", uk: "Результати для «{q}»", pl: "Wyniki dla „{q}”") }, rc(x0 + sc(6), l.pill.top, x1.max(x0 + sc(6)), l.pill.bottom), pal().accent, DT_LEFT);
         } else {
             let parts = crumbs_of(&dir);
-            let width = |s: &str| { let mut r = rc(0, 0, 0, 0); DrawTextW(dc, w(s).as_ptr(), -1, &mut r, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX); r.right + sc(16) };
+            let width = |s: &str| {
+                thread_local! { static WIDE: RefCell<Vec<u16>> = RefCell::new(Vec::with_capacity(64)); }
+                let mut r = rc(0, 0, 0, 0);
+                WIDE.with_borrow_mut(|buf| {
+                    buf.clear();
+                    buf.extend(s.encode_utf16());
+                    DrawTextW(dc, buf.as_ptr(), buf.len() as i32, &mut r, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+                });
+                r.right + sc(16)
+            };
             let chev = sc(18);
             SelectObject(dc, f_txt);
             let ws: Vec<i32> = parts.iter().map(|p| width(&p.0)).collect();

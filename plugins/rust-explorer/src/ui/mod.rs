@@ -144,12 +144,11 @@ pub(crate) unsafe fn scope_chip_metrics(chrome: HWND, dir: &Path) -> Option<(Str
     let label = crate::finding::scope_chip_label(search_scope(), dir);
     let dc = GetDC(chrome);
     if dc.is_null() { return None; }
-    let f = font(12, 400, ui_face()) as HFONT;
+    let f = kept_font(12, 400, ui_face()) as HFONT;
     let of = SelectObject(dc, f);
     let mut tr = rc(0, 0, 0, 0);
     DrawTextW(dc, w(&label).as_ptr(), -1, &mut tr, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
     SelectObject(dc, of);
-    DeleteObject(f);
     ReleaseDC(chrome, dc);
     Some((label, (tr.right + sc(18)).min(sc(150))))
 }

@@ -38,7 +38,7 @@ pub(super) fn accent_argb(alpha: u32) -> u32 {
 }
 
 pub(super) unsafe fn draw_stack_on_outline(dc: HDC, target_rc: RECT) {
-    fill_outline_alpha(dc, inset(target_rc, sc(4)), accent_argb(0x26), accent_argb(0xCC), sc(2).max(1) as f32, sc(8));
+    fill_outline_alpha(dc, inset(target_rc, sc(4)), accent_argb(0x26), accent_argb(0xCC), sc(2).max(1) as f32, sc(if style().is_win11() { 6 } else { 8 }));
 }
 
 /// Draws a centered, up-to-2-line wrapped label inside a Pinned/All-grid tile with ellipsis trimming.
@@ -148,26 +148,27 @@ pub(super) unsafe fn draw_drag_ghost(dc: HDC, d: PinDrag, pin_items: &[crate::st
 
 pub(super) unsafe fn draw_start_footer(dc: HDC, w: i32, h: i32, f_glyph: HFONT, f_small: HFONT, over: Option<Act>) {
     let n = power_order().len() as i32;
+    let btn_r = sc(if style().is_win11() { 4 } else { 8 });
     for (rc, a) in power_rects(w, h) {
         let key = rc.top * 4096 + rc.left + 1_000_000;
         match a {
             Act::Power(p) => {
-                glow(dc, key, over == Some(a), rc, pal().bg, pal().hover, sc(8));
+                glow(dc, key, over == Some(a), rc, pal().bg, pal().hover, btn_r);
                 SelectObject(dc, f_glyph);
                 text(dc, power_face(p).0, rc, icon_ink(), DT_CENTER);
             }
             // the question after a power button: the red button does it (red even at rest), the other leaves it
             Act::PowerGo(p) => {
                 let rest = mix(pal().bg, BAD, 0.45);
-                fill(dc, rc, rest, sc(8));
-                glow(dc, key, over == Some(a), rc, rest, BAD, sc(8));
+                fill(dc, rc, rest, btn_r);
+                glow(dc, key, over == Some(a), rc, rest, BAD, btn_r);
                 SelectObject(dc, f_small);
                 text(dc, crate::power_verb(p), rc, pal().text, DT_CENTER);
             }
             Act::PowerNo => {
                 let rest = mix(pal().bg, pal().hover, 0.6);
-                fill(dc, rc, rest, sc(8));
-                glow(dc, key, over == Some(a), rc, rest, pal().hover, sc(8));
+                fill(dc, rc, rest, btn_r);
+                glow(dc, key, over == Some(a), rc, rest, pal().hover, btn_r);
                 SelectObject(dc, f_small);
                 text(dc, crate::power_cancel(), rc, pal().text, DT_CENTER);
             }

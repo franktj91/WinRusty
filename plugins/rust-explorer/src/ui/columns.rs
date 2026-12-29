@@ -192,7 +192,7 @@ pub unsafe fn measure_columns(list: HWND, keep: bool) {
     let hdr = SendMessageW(list, LVM_GETHEADER, 0, 0) as HWND;
     if hdr.is_null() { return; }
     let dc = GetDC(list);
-    let (f_reg, f_bold) = (list_fonts().1 as HFONT, font(13, 600, ui_face()) as HFONT); // the detail font is cached
+    let (f_reg, f_bold) = (list_fonts().1 as HFONT, kept_font(13, 600, ui_face()) as HFONT); // both fonts are cached
     let search = searching();
     let drives = ST.with_borrow(|st| this_pc(&st.dir)) && !search;
     let sorted = if drives { 4 } else { SORT_COL.load(Relaxed).min(3) }; // This PC draws no sort arrow
@@ -246,7 +246,6 @@ pub unsafe fn measure_columns(list: HWND, keep: bool) {
     }
     SelectObject(dc, old);
     ReleaseDC(list, dc);
-    DeleteObject(f_bold as HGDIOBJ);
     let prev = COL_W.with(|c| c.get());
     COL_MIN.set(min);
     let want = [min[0].max(with_bar), min[1], min[2]];

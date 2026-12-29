@@ -5,6 +5,9 @@ use super::*;
 pub(in crate::fly::draw) unsafe fn paint_quick(dc: HDC, k: Kind, w: i32, h: i32, f_txt: HFONT, f_small: HFONT, f_glyph: HFONT, f_semi: HFONT, f_gs: HFONT, f_tiny: HFONT) {
     let card = card();
     let theme = i18n::style::atmos::current();
+    let w11 = style().is_win11();
+    let tile_r = sc(if w11 { 6 } else { 20 });
+    let card_r = sc(if w11 { 8 } else { 24 });
     let over = OVER.get();
     let hot = |a: Act| over == Some(a);
     let g = |a: Act, rc: RECT, from: u32, to: u32, rad: i32| glow(dc, rc.top * 4096 + rc.left + 1_000_000, hot(a), rc, from, to, rad);
@@ -24,17 +27,28 @@ pub(in crate::fly::draw) unsafe fn paint_quick(dc: HDC, k: Kind, w: i32, h: i32,
             if lifted == Some(i) {
                 winrust_common::dwrite::flush_text_frame();
                 // lifted off the grid: a soft shadow under it
-                fill(dc, RECT { left: full.left - sc(2), top: full.top + sc(4), right: full.right + sc(2), bottom: full.bottom + sc(8) }, mix(pal().bg, 0, if style().light() { 0.12 } else { 0.5 }), sc(20));
+                fill(dc, RECT { left: full.left - sc(2), top: full.top + sc(4), right: full.right + sc(2), bottom: full.bottom + sc(8) }, mix(pal().bg, 0, if style().light() { 0.12 } else { 0.5 }), tile_r);
             }
             let on = states[i];
-            // the whole tile takes a hint of the accent when the switch is on, and its edge follows suit
-            let (base, rim) = if on { lit(card) } else { (card, edge(card)) };
-            panel(dc, full, base, rim, sc(20));
-            g(Act::Tile(i as u8), inset(full, 2), base, mix(base, pal().text, 0.05), sc(18));
-            // the round icon badge: lit in the accent when on
+            // Windows 11 uses solid accent active tiles; other styles keep a subtle tinted tile with a round badge
+            let (base, rim) = if w11 && on {
+                (pal().accent, pal().accent)
+            } else if on {
+                lit(card)
+            } else {
+                (card, edge(card))
+            };
+            panel(dc, full, base, rim, tile_r);
+            let hover_to = if w11 && on { mix(base, on_accent(), 0.08) } else { mix(base, pal().text, 0.05) };
+            g(Act::Tile(i as u8), inset(full, 2), base, hover_to, (tile_r - sc(2)).max(sc(2)));
             let badge = tile_badge_rect(tl, tt);
-            fill(dc, badge, if on { pal().accent } else { mix(base, pal().text, 0.12) }, sc(34));
-            let ink = if on { on_accent() } else { icon_ink() };
+            let ink = if w11 {
+                if on { on_accent() } else { icon_ink() }
+            } else {
+                // the round icon badge: lit in the accent when on
+                fill(dc, badge, if on { pal().accent } else { mix(base, pal().text, 0.12) }, sc(34));
+                if on { on_accent() } else { icon_ink() }
+            };
             if !crate::status::themes::tile(dc, i, q, badge, ink) {
                 if i == 0 {
                     // the same arcs as the bar: lit by the signal, a cross when not connected
@@ -50,37 +64,39 @@ pub(in crate::fly::draw) unsafe fn paint_quick(dc: HDC, k: Kind, w: i32, h: i32,
                 SelectObject(dc, f_gs);
                 text(dc, "\u{E73E}", mark, t.pal.bg, DT_CENTER);
             }
+            let fg_text = if w11 && on { on_accent() } else { pal().text };
+            let fg_dim = if w11 && on { mix(on_accent(), pal().accent, 0.25) } else { pal().dim };
             if let Some(m) = more(i as u8) {
                 // the corner button is quiet until the pointer is on it
                 let mr = tile_more_rect(tl, tt);
                 if over == Some(m) {
-                    g(m, mr, base, mix(base, pal().text, 0.12), sc(28));
+                    g(m, mr, base, mix(base, if w11 && on { on_accent() } else { pal().text }, 0.12), sc(if w11 { 4 } else { 28 }));
                 }
                 SelectObject(dc, f_gs);
-                crate::status::themes::control(dc, "\u{E76C}", mr, if over == Some(m) { icon_ink() } else { mix(icon_ink(), base, 0.45) }, DT_CENTER);
+                crate::status::themes::control(dc, "\u{E76C}", mr, if over == Some(m) { fg_text } else { mix(fg_text, base, 0.45) }, DT_CENTER);
             }
             if let Some((qr, qa)) = vpn_quit_rect(i as u8).filter(|_| lifted != Some(i)) {
                 if over == Some(qa) {
-                    g(qa, qr, base, mix(base, pal().text, 0.12), sc(22));
+                    g(qa, qr, base, mix(base, if w11 && on { on_accent() } else { pal().text }, 0.12), sc(if w11 { 4 } else { 22 }));
                 }
                 SelectObject(dc, f_gs);
-                crate::status::themes::control(dc, "\u{E711}", qr, if over == Some(qa) { icon_ink() } else { mix(icon_ink(), base, 0.45) }, DT_CENTER);
+                crate::status::themes::control(dc, "\u{E711}", qr, if over == Some(qa) { fg_text } else { mix(fg_text, base, 0.45) }, DT_CENTER);
             }
             // Keep longer translated names readable with the monospaced face.
             let compact = theme.is_some() && label.chars().count() > 11;
             SelectObject(dc, if compact { f_tiny } else { f_semi });
             let left = if compact { 6 } else { 12 };
-            text(dc, label.as_str(), r(tl + left, tt + 47, tl + 100, tt + 63), pal().text, DT_LEFT);
+            text(dc, label.as_str(), r(tl + left, tt + 47, tl + 100, tt + 63), fg_text, DT_LEFT);
             if !sub.is_empty() {
                 SelectObject(dc, f_tiny);
-                let state = if on && theme.is_some() { lit_dim(pal().dim, pal().text) } else { pal().dim };
+                let state = if on && theme.is_some() { lit_dim(pal().dim, pal().text) } else { fg_dim };
                 text(dc, sub, r(tl + left, tt + 62, tl + 100, tt + 76), state, DT_LEFT);
             }
         }
         // sliders sit together on one card
         let n = sliders();
         let sl = sl_top();
-        panel(dc, r(16, sl - 4, w - 16, sl + 4 + 44 * n + OUTPUT_H), card, edge(card), sc(24));
+        panel(dc, r(16, sl - 4, w - 16, sl + 4 + 44 * n + OUTPUT_H), card, edge(card), card_r);
         let mut y = sl;
         let b = BRIGHT.get();
         if b >= 0 {
@@ -118,7 +134,7 @@ pub(in crate::fly::draw) unsafe fn paint_quick(dc: HDC, k: Kind, w: i32, h: i32,
         crate::status::themes::control(dc, "\u{E76C}", RECT { left: row.right - sc(36), ..row }, pal().dim, DT_CENTER);
         // the player: what plays now, previous / play-pause / next
         let mc = media_card(w);
-        panel(dc, mc, card, edge(card), sc(24));
+        panel(dc, mc, card, edge(card), card_r);
         let m = crate::quick::MEDIA.lock().unwrap().clone();
         let tr = RECT { left: mc.left + sc(16), top: mc.top + sc(9), right: mc.right - sc(16 + 40 * 3 + 4), bottom: mc.top + sc(29) };
         SelectObject(dc, f_semi);

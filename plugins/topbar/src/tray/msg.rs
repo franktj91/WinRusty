@@ -74,17 +74,22 @@ fn balloon(d: &[u8], name: &str) -> Option<notif::Note> {
 /// added: a tray library that first tries to modify and only then adds trusts Shell_NotifyIcon's answer and would
 /// otherwise never add its icon.
 pub(super) unsafe fn tray_msg(d: &[u8]) -> (bool, bool) {
+    let (ok, changed, _) = tray_msg_ex(d);
+    (ok, changed)
+}
+
+pub(super) unsafe fn tray_msg_ex(d: &[u8]) -> (bool, bool, bool) {
     if d.len() < TRAY_DATA {
-        return (false, false);
+        return (false, false, false);
     }
     let u = |o: usize| u32::from_le_bytes(d[o..o + 4].try_into().unwrap());
     let (op, flags, uid) = (u(4), u(20), u(16));
     let h = u(12) as i32 as isize as HWND;
     let guid: [u8; 16] = if flags & 0x20 != 0 { d[944..960].try_into().unwrap() } else { [0; 16] };
     if op == 0 && h.is_null() {
-        return (false, false); // NIM_ADD without a callback window: a click would post to topbar's own message queue
+        return (false, false, false); // NIM_ADD without a callback window: a click would post to topbar's own message queue
     }
-    let (mut changed, mut said) = (false, None);
+    let (mut changed, mut icon_changed, mut said) = (false, false, None);
     let ok = TAPPS.with_borrow_mut(|t| {
         // A GUID icon is identified by its GUID alone: H.NotifyIcon (Wave Link) sends modify, set version and delete
         // with hWnd = 0 and uID = 0. Without a GUID, window and id identify the icon.
@@ -100,6 +105,7 @@ pub(super) unsafe fn tray_msg(d: &[u8]) -> (bool, bool) {
             (2, Some(i)) => {
                 DestroyIcon(t.remove(i).icon);
                 changed = true;
+                icon_changed = true;
                 true
             }
             (2, None) => true, // deleting an icon that is not there: nothing to do, nothing to report
@@ -162,6 +168,7 @@ pub(super) unsafe fn tray_msg(d: &[u8]) -> (bool, bool) {
                             DestroyIcon(x.icon);
                             x.icon = null_mut();
                             changed = true;
+                            icon_changed = true;
                         }
                         tray_icon::IconFrame::Show => {
                             if !x.icon.is_null() {
@@ -169,6 +176,7 @@ pub(super) unsafe fn tray_msg(d: &[u8]) -> (bool, bool) {
                             }
                             x.icon = ic;
                             changed = true;
+                            icon_changed = true;
                         }
                         tray_icon::IconFrame::Keep => {}
                     }
@@ -208,5 +216,5 @@ pub(super) unsafe fn tray_msg(d: &[u8]) -> (bool, bool) {
         });
     }
     if changed || op == 4 { hover::refresh(); }
-    (ok, changed)
+    (ok, changed, icon_changed)
 }

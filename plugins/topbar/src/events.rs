@@ -69,6 +69,12 @@ unsafe fn center_open_with_once(ev: u32, w: HWND) {
     if !matches!(ev, 0x0003 | 0x8002 | 0x8018) || LAST_HWND.load(Relaxed) == key || GetAncestor(w, GA_PARENT) != GetDesktopWindow() {
         return;
     }
+    let mut cls = [0u16; 48];
+    let n = GetClassNameW(w, cls.as_mut_ptr(), cls.len() as i32).max(0) as usize;
+    let class = String::from_utf16_lossy(&cls[..n]);
+    if !matches!(class.as_str(), "ApplicationFrameWindow" | "#32770") && !class.contains("Open") {
+        return;
+    }
     let mut pid = 0;
     GetWindowThreadProcessId(w, &mut pid);
     if pid != 0 && i18n::proc::exe_name(pid).is_some_and(|n| n.eq_ignore_ascii_case("openwith.exe")) && i18n::place::reposition_dialog(w as _, true) {

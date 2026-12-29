@@ -15,8 +15,11 @@ pub(crate) unsafe fn win_meta(w: HWND) -> (String, HICON) {
     let v = (aumid.clone(), win_icon(w, &aumid));
     META.with_borrow_mut(|m| {
         if m.len() > 512 {
-            m.clear(); // closed windows never leave on their own
-            mac::forget_icons();
+            m.retain(|&w, _| IsWindow(w as HWND) != 0);
+            if m.len() > 512 {
+                m.clear(); // closed windows never leave on their own
+                mac::forget_icons();
+            }
         }
         m.insert(w as usize, (pid, now, v.0.clone(), v.1));
     });
@@ -126,7 +129,7 @@ pub(crate) fn refresh_status() {
         shelf::update(); // the notch's clock and apps
         second::notches();
         shelf::retop();
-        refresh_battery(should_poll_power_overlay(n, true, false));
+        refresh_battery(should_poll_power_overlay(n, BAT.get().0 >= 0, false));
         let fly_open = fly::any_open();
         if should_poll_volume(n, opt(Opt::NoSound) != 0, fly_open, island::alerting()) {
             poll_volume();

@@ -9,9 +9,9 @@ pub(super) unsafe fn paint_bar(mem: HDC, a: &App, t: &Theme, cw: i32, ch: i32) {
         let rd = |v: i32| if t.square { 0 } else { p(v) };
         let body = a.fonts[0];
         let (r, e) = bar(cw, ch, a.dpi);
-        let rad = rd(14) * 2;
+        let rad = rd(16);
         if a.pending > 0 {
-            shape(mem, r, winrust_common::style::pal().accent, rad);
+            shape(mem, r, t.accent, rad);
             let msg = tf!("Оставить этот режим? Enter: оставить, Esc или {} с: вернуть", "Keep this mode? Enter keeps it, Esc or {} s goes back", ar: "الاحتفاظ بهذا الوضع؟ يحتفظ به Enter، ويعود Esc أو {} s", ja: "このモードを維持しますか? Enter で維持、Esc または {} 秒後に元に戻ります", pt: "Manter este modo? Enter mantém, Esc ou {} s volta ao anterior", zh: "保留此模式？按 Enter 保留，按 Esc 或 {} s 后还原", es: "¿Mantener este modo? Enter lo mantiene; Esc o {} s lo revierten", de: "Diesen Modus beibehalten? Enter: behalten, Esc oder {} s: zurücksetzen", fr: "Conserver ce mode ? Entrée pour le garder, Échap ou {} s pour revenir en arrière", tr: "Bu mod kalsın mı? Enter ile onayla; Esc veya {} sn sonra geri döner", tw: "要保留此模式嗎？按 Enter 保留，按 Esc 或等待 {} 秒後還原", uk: "Залишити цей режим? Enter: залишити, Esc або {} с: повернути", pl: "Zachować ten tryb? Enter zachowuje, Esc lub upływ {} s przywraca poprzedni", a.pending);
             text(mem, body, &msg, RECT { left: r.left + p(18), right: r.right - p(18), ..r }, t.on_accent, DT_LEFT);
         } else if let Some(pr) = &a.prompt {
@@ -33,7 +33,7 @@ pub(super) unsafe fn paint_bar(mem: HDC, a: &App, t: &Theme, cw: i32, ch: i32) {
                 Prompt::Key(n, false) => tf!("Пароль «{}»", "Password for \"{}\"", ja: "「{}」のパスワード", pt: "Senha de \"{}\"", zh: "“{}”的密码", es: "Contraseña para «{}»", de: "Kennwort für „{}“", fr: "Mot de passe pour « {} »", tr: "\"{}\" için parola", tw: "「{}」的密碼", uk: "Пароль «{}»", ar: "كلمة المرور لـ\"{}\"", pl: "Hasło do „{}”", n.ssid),
             };
             let label = a.msg.clone().unwrap_or(ask);
-            text(mem, body, &label, RECT { left: r.left + p(18), right: e.left - p(14), ..r }, if a.msg.is_some() { winrust_common::style::BAD } else { t.fg }, DT_LEFT);
+            text(mem, body, &label, RECT { left: r.left + p(18), right: e.left - p(14), ..r }, if a.msg.is_some() { t.bad } else { t.fg }, DT_LEFT);
         } else if let Some(m) = &a.msg {
             shape(mem, r, t.sep, rad);
             shape(mem, inset(r, 1), t.card, rad);
@@ -59,7 +59,7 @@ pub(super) unsafe fn paint_pick(mem: HDC, a: &App, t: &Theme, cw: i32, ch: i32) 
             };
             let hh = ((pr.bottom - pr.top) as f32 * (0.35 + 0.65 * k)) as i32;
             let r = if down { RECT { bottom: pr.top + hh, ..pr } } else { RECT { top: pr.bottom - hh, ..pr } };
-            let rad = rd(12) * 2;
+            let rad = rd(16);
             glass::with_canvas(mem, |g| {
                 for n in [5, 3, 1] {
                     // a soft shadow, a little lower than the list
@@ -78,7 +78,7 @@ pub(super) unsafe fn paint_pick(mem: HDC, a: &App, t: &Theme, cw: i32, ch: i32) 
                 let ir = RECT { left: pr.left + p(6), top: pr.top + off + p(6 + PICK_ROW * j as i32), right: pr.right - p(6), bottom: pr.top + off + p(6 + PICK_ROW * (j as i32 + 1)) };
                 let tone = |c: u32| mix(t.card, c, k);
                 if pk.hover == Some(idx) {
-                    shape(mem, ir, tone(t.hover), rd(8) * 2);
+                    shape(mem, ir, tone(t.hover), rd(10));
                 }
                 let sel = pk.cur == Some(idx);
                 ink.body(14.5, &pk.items[idx], RECT { left: ir.left + p(12), right: ir.right - p(36), ..ir }, tone(if sel { t.accent } else { t.fg }), DT_LEFT);

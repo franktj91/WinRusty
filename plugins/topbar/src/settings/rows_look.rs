@@ -92,7 +92,7 @@ pub(super) unsafe fn theme_rows() -> Vec<Row> {
         crate::set_opt(Opt::DimDelay, opt_v);
     }));
     if let Some(exe) = crate::winrust_settings() {
-        v.push(head("WinRust"));
+        v.push(head("WinRusty"));
         v.push(Row::new(crate::tip_text(crate::GEAR), Kind::Action, move |_| _ = i18n::launch::program(&exe.to_string_lossy())));
     }
     v

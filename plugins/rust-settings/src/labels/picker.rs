@@ -109,11 +109,11 @@ pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
                     unsafe { refresh_page(hwnd) };
                     note(if written {
                         t!(
-                            "Язык изменён во всех программах WinRust.",
-                            "Language changed in every WinRust program.", ar: "تغيّرت اللغة في جميع برامج WinRust.",
-                            ja: "すべての WinRust プログラムの言語を変更しました。",
-                            pt: "Idioma alterado em todos os programas da WinRust.",
-                            zh: "所有 WinRust 程序的语言都已切换。", es: "Idioma cambiado en todos los programas de WinRust.", de: "Die Sprache wurde in allen WinRust-Programmen geändert.", fr: "La langue a été changée dans tous les programmes WinRust.", tr: "Dil bütün WinRust programlarında değiştirildi.", tw: "所有 WinRust 程式的語言均已切換。", ko: "모든 WinRust 프로그램의 언어가 변경되었습니다.", uk: "Мову змінено в усіх програмах WinRust.", pl: "Zmieniono język we wszystkich programach WinRust."
+                            "Язык изменён во всех программах WinRusty.",
+                            "Language changed in every WinRusty program.", ar: "تغيّرت اللغة في جميع برامج WinRusty.",
+                            ja: "すべての WinRusty プログラムの言語を変更しました。",
+                            pt: "Idioma alterado em todos os programas da WinRusty.",
+                            zh: "所有 WinRusty 程序的语言都已切换。", es: "Idioma cambiado en todos los programas de WinRusty.", de: "Die Sprache wurde in allen WinRusty-Programmen geändert.", fr: "La langue a été changée dans tous les programmes WinRusty.", tr: "Dil bütün WinRusty programlarında değiştirildi.", tw: "所有 WinRusty 程式的語言均已切換。", ko: "모든 WinRusty 프로그램의 언어가 변경되었습니다.", uk: "Мову змінено в усіх програмах WinRusty.", pl: "Zmieniono język we wszystkich programach WinRusty."
                         )
                     } else {
                         t!(

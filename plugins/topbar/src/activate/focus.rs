@@ -182,6 +182,7 @@ unsafe fn bring_ex(w: HWND, fast: bool, epoch: u64) {
     } else if was_iconic {
         const SC_RESTORE: usize = 0xF120;
         if placed && is_tiny_proxy_normal_rect(&wp.rcNormalPosition) && PostMessageW(w, WM_SYSCOMMAND, SC_RESTORE, 0) != 0 {
+            nudge_repaint(w);
             return;
         }
         if fast {
@@ -295,6 +296,9 @@ pub(crate) unsafe fn masked_release(vk: u16, extended: bool) -> bool {
 /// the taskbar and stays hidden. Sending `WM_SYSCOMMAND` + `SC_RESTORE` (as Explorer's taskbar does) lets the
 /// framework restore its real form cleanly.
 fn is_tiny_proxy_normal_rect(r: &RECT) -> bool {
+    if r.left == 0 && r.top == 0 && r.right == 0 && r.bottom == 0 {
+        return false;
+    }
     (r.right - r.left) <= 1 || (r.bottom - r.top) <= 1
 }
 
@@ -305,7 +309,7 @@ mod proxy_restore_tests {
     #[test]
     fn tiny_proxy_normal_rect_detects_zero_height_and_zero_width_proxies() {
         assert!(is_tiny_proxy_normal_rect(&RECT { left: 636, top: 250, right: 1462, bottom: 250 })); // Lazarus AppHandle
-        assert!(is_tiny_proxy_normal_rect(&RECT { left: 0, top: 0, right: 0, bottom: 0 }));
+        assert!(!is_tiny_proxy_normal_rect(&RECT { left: 0, top: 0, right: 0, bottom: 0 })); // uninitialized rect
         assert!(is_tiny_proxy_normal_rect(&RECT { left: 100, top: 100, right: 101, bottom: 300 }));
         assert!(!is_tiny_proxy_normal_rect(&RECT { left: 100, top: 100, right: 900, bottom: 700 }));
     }

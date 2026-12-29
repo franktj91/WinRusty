@@ -111,12 +111,26 @@ unsafe fn draw_link_arrow(g: *mut GpGraphics, x: i32, y: i32, px: i32, faded: bo
 
 /// An icon at half strength (a cut file waiting to be pasted).
 unsafe fn draw_faded(g: *mut GpGraphics, gp: *mut GpBitmap, x: i32, y: i32, px: i32) {
-    let mut ia: *mut GpImageAttributes = ptr::null_mut();
-    if GdipCreateImageAttributes(&mut ia) != 0 || ia.is_null() { return; }
-    let cm = ColorMatrix { m: [1.0,0.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0,0.0, 0.0,0.0,1.0,0.0,0.0, 0.0,0.0,0.0,0.5,0.0, 0.0,0.0,0.0,0.0,1.0] };
-    GdipSetImageAttributesColorMatrix(ia, ColorAdjustTypeBitmap, 1, &cm, ptr::null(), ColorMatrixFlagsDefault);
-    GdipDrawImageRectRectI(g, gp as *mut GpImage, x, y, px, px, 0, 0, px, px, UnitPixel, ia, 0, ptr::null_mut());
-    GdipDisposeImageAttributes(ia);
+    struct HalfAlpha(Cell<*mut GpImageAttributes>);
+    impl Drop for HalfAlpha {
+        fn drop(&mut self) {
+            let p = self.0.get();
+            if !p.is_null() { unsafe { GdipDisposeImageAttributes(p); } }
+        }
+    }
+    thread_local! { static HALF_ALPHA: HalfAlpha = const { HalfAlpha(Cell::new(ptr::null_mut())) }; }
+    let mut ia = HALF_ALPHA.with(|c| c.0.get());
+    if ia.is_null() {
+        if GdipCreateImageAttributes(&mut ia) != 0 || ia.is_null() { return; }
+        let cm = ColorMatrix { m: [1.0,0.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0,0.0, 0.0,0.0,1.0,0.0,0.0, 0.0,0.0,0.0,0.5,0.0, 0.0,0.0,0.0,0.0,1.0] };
+        GdipSetImageAttributesColorMatrix(ia, ColorAdjustTypeBitmap, 1, &cm, ptr::null(), ColorMatrixFlagsDefault);
+        HALF_ALPHA.with(|c| c.0.set(ia));
+    }
+    let (mut sw, mut sh) = (0u32, 0u32);
+    if GdipGetImageWidth(gp as *mut GpImage, &mut sw) != 0 || GdipGetImageHeight(gp as *mut GpImage, &mut sh) != 0 || sw == 0 || sh == 0 {
+        (sw, sh) = (px.max(1) as u32, px.max(1) as u32);
+    }
+    GdipDrawImageRectRectI(g, gp as *mut GpImage, x, y, px, px, 0, 0, sw as i32, sh as i32, UnitPixel, ia, 0, ptr::null_mut());
 }
 
 pub(super) unsafe fn render_core(list: HWND, dirty_opt: Option<RECT>, paint_dc: Option<HDC>) {

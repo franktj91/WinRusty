@@ -151,7 +151,7 @@ pub(crate) fn pages_for(build: impl Fn(usize) -> bool) -> Vec<Page> {
         Page { title: t!("Меню правой кнопки", "Right-click menu", ar: "قائمة النقر بزر الماوس الأيمن", ja: "右クリック メニュー", pt: "Menu do botão direito", zh: "右键菜单", es: "Menú contextual", de: "Kontextmenü", fr: "Menu contextuel", tr: "Sağ tık menüsü", tw: "右鍵選單", ko: "마우스 오른쪽 버튼 메뉴", uk: "Меню правої кнопки", pl: "Menu prawego przycisku").into(), rows: rows(MENU_PAGE, &menu_rows) },
         Page { title: t!("Безопасность", "Security", ar: "الأمان", ja: "セキュリティ", pt: "Segurança", zh: "安全", es: "Seguridad", de: "Sicherheit", fr: "Sécurité", tr: "Güvenlik", tw: "安全性", ko: "보안", uk: "Безпека", pl: "Bezpieczeństwo").into(), rows: rows(SECURITY_PAGE, &security::rows) },
         Page { title: t!("Горячие клавиши", "Shortcuts", ar: "الاختصارات", ja: "ショートカット", pt: "Atalhos", zh: "快捷键", es: "Atajos", tw: "快速鍵", uk: "Гарячі клавіші", fr: "Raccourcis", de: "Tastenkürzel", tr: "Kısayollar", pl: "Skróty klawiszowe").into(), rows: rows(SHORTCUTS_PAGE, &shortcuts_rows) },
-        Page { title: t!("Обновления WinRust", "WinRust Updates", ar: "تحديثات WinRust", ja: "WinRust 更新", pt: "Atualizações do WinRust", zh: "WinRust 更新", es: "Actualizaciones de WinRust", de: "WinRust-Updates", fr: "Mises à jour WinRust", tr: "WinRust Güncellemeleri", tw: "WinRust 更新", ko: "WinRust 업데이트", uk: "Оновлення WinRust", pl: "Aktualizacje WinRust").into(), rows: rows(WINRUST_UPDATE_PAGE, &winrust_update_rows) },
+        Page { title: t!("Обновления WinRusty", "WinRusty Updates", ar: "تحديثات WinRusty", ja: "WinRusty 更新", pt: "Atualizações do WinRusty", zh: "WinRusty 更新", es: "Actualizaciones de WinRusty", de: "WinRusty-Updates", fr: "Mises à jour WinRusty", tr: "WinRusty Güncellemeleri", tw: "WinRusty 更新", ko: "WinRusty 업데이트", uk: "Оновлення WinRusty", pl: "Aktualizacje WinRusty").into(), rows: rows(WINRUST_UPDATE_PAGE, &winrust_update_rows) },
         Page {
             title: t!("О системе", "About", ja: "バージョン情報", pt: "Sobre", zh: "关于", es: "Acerca de", de: "Info", fr: "À propos", tr: "Hakkında", tw: "關於", ko: "정보", uk: "Про систему", ar: "حول", pl: "Informacje").into(),
             rows: rows(ABOUT_PAGE, &|| {
@@ -167,7 +167,7 @@ pub(crate) fn pages_for(build: impl Fn(usize) -> bool) -> Vec<Page> {
                     Row::Info(t!("Выпуск", "Edition", ar: "الطبعة", ja: "エディション", pt: "Edição", zh: "发行版", es: "Edición", fr: "Édition", tr: "Sürüm", tw: "發行版本", uk: "Випуск", de: "Edition", pl: "Wydanie").into(), os_name(&reg("ProductName"), build)),
                     Row::Info(t!("Версия", "Version", ar: "الإصدار", ja: "バージョン", pt: "Versão", zh: "版本", es: "Versión", tr: "Versiyon", tw: "版本", uk: "Версія", fr: "Version", de: "Version", tr: "Sürüm", pl: "Wersja").into(), reg("DisplayVersion")),
                     Row::Info(t!("Сборка", "Build", ar: "البنية", ja: "ビルド", pt: "Compilação", zh: "内部版本", es: "Compilación", fr: "Numéro de build", tr: "Derleme", tw: "組建", uk: "Збірка", de: "Build", pl: "Kompilacja").into(), reg("CurrentBuild")),
-                    head("WinRust"),
+                    head("WinRusty"),
                     Row::Info(t!("Версия", "Version", ar: "الإصدار", ja: "バージョン", pt: "Versão", zh: "版本", es: "Versión", tr: "Versiyon", tw: "版本", uk: "Версія", fr: "Version", de: "Version", tr: "Sürüm", pl: "Wersja").into(), winrust_version()),
                     // About keeps installed version visible; update controls live on the WinRust Updates page.
                 ]);

@@ -59,7 +59,7 @@ pub(crate) fn run() {
         let cls = wide("topbar_notify_preview");
         let wc = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: hi, hCursor: LoadCursorW(null_mut(), IDC_ARROW), lpszClassName: cls.as_ptr(), ..zeroed() };
         RegisterClassW(&wc);
-        let hwnd = CreateWindowExW(0, cls.as_ptr(), wide("WinRust Notification Preview (Isolated)").as_ptr(), WS_OVERLAPPEDWINDOW | WS_VISIBLE, 120, 80, 1300, 740, null_mut(), null_mut(), hi, null());
+        let hwnd = CreateWindowExW(0, cls.as_ptr(), wide("WinRusty Notification Preview (Isolated)").as_ptr(), WS_OVERLAPPEDWINDOW | WS_VISIBLE, 120, 80, 1300, 740, null_mut(), null_mut(), hi, null());
         let mut bx = 12;
         for (id, label) in BTNS {
             let bw = (label.len() as i32 * 8 + 20).max(66);

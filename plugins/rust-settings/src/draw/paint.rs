@@ -229,8 +229,8 @@ unsafe fn paint_header(mem: HDC, a: &App, t: &Theme, cw: i32, app_search: bool, 
             let (box_r, ed) = search_rect(cw, a.dpi);
             right = box_r.left - p(12);
             glass::with_canvas(mem, |g| {
-                glass::field(g, box_r, t, rd(16), 0.0);
-                glass::fill_rounded_on(g, inset(box_r, 1), t.card, 1.0, rd(16) - 2); // the solid colour of the edit control in it
+                glass::field(g, box_r, t, rd(10), 0.0);
+                glass::fill_rounded_on(g, inset(box_r, 1), t.card, 1.0, rd(10) - 2); // the solid colour of the edit control in it
             });
             ink.icon(14.0, "\u{E721}", RECT { right: ed.left, ..box_r }, t.dim, DT_CENTER);
         }

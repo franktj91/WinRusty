@@ -16,7 +16,7 @@ pub(super) const SWATCHES: usize = 8;
 const TOOLS_STYLES: [st::OwnStyle; 2] = [st::OwnStyle::Bar, st::OwnStyle::Windows];
 
 fn write_denied_note() {
-    note(t!("Этот параметр пока закрыт для записи: обновите и перезапустите панель задач WinRust.", "This setting cannot be written yet: update and restart the WinRust taskbar.", ar: "لا يمكن كتابة هذا الإعداد بعد: حدّث شريط مهام WinRust وأعد تشغيله.", ja: "この設定はまだ書き込めません。WinRust タスクバーを更新して再起動してください。", pt: "Ainda não é possível gravar: atualize e reinicie a barra WinRust.", zh: "暂时无法写入：请更新并重启 WinRust 任务栏。", es: "Aún no se puede guardar: actualiza y reinicia la barra de WinRust.", de: "Noch nicht speicherbar: WinRust-Taskleiste aktualisieren und neu starten.", fr: "Écriture impossible : mettez à jour et relancez la barre WinRust.", tr: "Henüz yazılamıyor: WinRust çubuğunu güncelleyip yeniden başlatın.", tw: "暫時無法寫入：請更新並重新啟動 WinRust 工作列。", ko: "아직 쓸 수 없습니다. WinRust 작업 표시줄을 업데이트하고 다시 시작하세요.", uk: "Цей параметр поки закритий для запису: оновіть і перезапустіть панель завдань WinRust.", pl: "Tego ustawienia nie można jeszcze zapisać: zaktualizuj i uruchom ponownie pasek zadań WinRust.").to_string());
+    note(t!("Этот параметр пока закрыт для записи: обновите и перезапустите панель задач WinRusty.", "This setting cannot be written yet: update and restart the WinRusty taskbar.", ar: "لا يمكن كتابة هذا الإعداد بعد: حدّث شريط مهام WinRusty وأعد تشغيله.", ja: "この設定はまだ書き込めません。WinRusty タスクバーを更新して再起動してください。", pt: "Ainda não é possível gravar: atualize e reinicie a barra WinRusty.", zh: "暂时无法写入：请更新并重启 WinRusty 任务栏。", es: "Aún no se puede guardar: actualiza y reinicia la barra de WinRusty.", de: "Noch nicht speicherbar: WinRusty-Taskleiste aktualisieren und neu starten.", fr: "Écriture impossible : mettez à jour et relancez la barre WinRusty.", tr: "Henüz yazılamıyor: WinRusty çubuğunu güncelleyip yeniden başlatın.", tw: "暫時無法寫入：請更新並重新啟動 WinRusty 工作列。", ko: "아직 쓸 수 없습니다. WinRusty 작업 표시줄을 업데이트하고 다시 시작하세요.", uk: "Цей параметр поки закритий для запису: оновіть і перезапустіть панель завдань WinRusty.", pl: "Tego ustawienia nie można jeszcze zapisać: zaktualizuj i uruchom ponownie pasek zadań WinRusty.").to_string());
 }
 
 fn aurora_switch() -> Option<bool> {
@@ -43,7 +43,7 @@ pub(super) fn personal_rows() -> Vec<Row> {
         ),
         Row::Hint(
             Box::new(Row::Switch(
-                t!("Терминал в стиле WinRust", "WinRust look in Terminal", ar: "مظهر WinRust في الطرفية", ja: "ターミナルを WinRust 風に", pt: "Visual WinRust no Terminal", zh: "终端使用 WinRust 外观", cs: "Vzhled WinRust v Terminálu", es: "Estilo WinRust en Terminal", de: "WinRust-Look im Terminal", fr: "Style WinRust dans le Terminal", tr: "Terminalde WinRust görünümü", tw: "終端機使用 WinRust 外觀", ko: "터미널에 WinRust 모양 적용", uk: "Термінал у стилі WinRust", pl: "Wygląd WinRust w Terminalu").into(),
+                t!("Терминал в стиле WinRusty", "WinRusty look in Terminal", ar: "مظهر WinRusty في الطرفية", ja: "ターミナルを WinRusty 風に", pt: "Visual WinRusty no Terminal", zh: "终端使用 WinRusty 外观", cs: "Vzhled WinRusty v Terminálu", es: "Estilo WinRusty en Terminal", de: "WinRusty-Look im Terminal", fr: "Style WinRusty dans le Terminal", tr: "Terminalde WinRusty görünümü", tw: "終端機使用 WinRusty 外觀", ko: "터미널에 WinRusty 모양 적용", uk: "Термінал у стилі WinRusty", pl: "Wygląd WinRusty w Terminalu").into(),
                 terminal_switch,
                 Op::Terminal,
             )),
@@ -115,7 +115,7 @@ pub(super) fn choices(id: u8) -> (Vec<String>, Option<usize>) {
             t!("C: грани", "C: bevel", ar: "C: مشطوف", ja: "C: 面取り", pt: "C: chanfro", zh: "C：斜角", es: "C: bisel", de: "C: Fase", fr: "C : biseau", tr: "C: pah", tw: "C：斜角", ko: "C: 베벨", uk: "C: грані", pl: "C: fazowanie").into(),
         ], Some(winrust_common::icons::variant() as usize)),
         10 => (vec![
-            t!("WinRust", "WinRust", ar: "WinRust", ja: "WinRust", pt: "WinRust", zh: "WinRust", es: "WinRust", de: "WinRust", fr: "WinRust", tr: "WinRust", tw: "WinRust", ko: "WinRust", uk: "WinRust", pl: "WinRust").into(),
+            t!("WinRusty", "WinRusty", ar: "WinRusty", ja: "WinRusty", pt: "WinRusty", zh: "WinRusty", es: "WinRusty", de: "WinRusty", fr: "WinRusty", tr: "WinRusty", tw: "WinRusty", ko: "WinRusty", uk: "WinRusty", pl: "WinRusty").into(),
             t!("Синяя папка", "Blue folder", ar: "مجلد أزرق", ja: "青いフォルダー", pt: "Pasta azul", zh: "蓝色文件夹", es: "Carpeta azul", de: "Blauer Ordner", fr: "Dossier bleu", tr: "Mavi klasör", tw: "藍色資料夾", ko: "파란 폴더", uk: "Синя тека", pl: "Niebieski folder").into(),
             t!("Как в Windows", "Like Windows", ar: "مثل Windows", ja: "Windows と同じ", pt: "Como no Windows", zh: "与 Windows 相同", es: "Como en Windows", de: "Wie Windows", fr: "Comme Windows", tr: "Windows gibi", tw: "與 Windows 相同", ko: "Windows처럼", uk: "Як у Windows", pl: "Jak w Windows").into(),
         ], Some(winrust_common::icons::explorer_look() as usize)),

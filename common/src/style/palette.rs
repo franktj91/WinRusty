@@ -19,7 +19,7 @@ pub const fn rgb(r: u8, g: u8, b: u8) -> u32 {
 }
 
 /// In the order of `ALL`. Neutral, low-contrast surfaces and one restrained accent (the look of macOS / modern fintech apps).
-pub const PALS: [Pal; 18] = [
+pub const PALS: [Pal; 19] = [
     // normal: graphite with the Apple system blue
     Pal { bg: rgb(22, 22, 24), line: rgb(46, 46, 50), hover: rgb(36, 36, 40), active: rgb(44, 44, 49), accent: rgb(10, 132, 255), text: rgb(245, 245, 247), dim: rgb(142, 142, 147) },
     // terminal: green on black
@@ -56,6 +56,8 @@ pub const PALS: [Pal; 18] = [
     Pal { bg: rgb(17, 17, 20), line: rgb(39, 39, 44), hover: rgb(28, 28, 33), active: rgb(38, 38, 45), accent: rgb(56, 189, 248), text: rgb(244, 244, 246), dim: rgb(148, 148, 158) },
     // sandstone: warm editorial light palette with amber accent
     Pal { bg: rgb(245, 242, 235), line: rgb(223, 217, 204), hover: rgb(234, 229, 217), active: rgb(223, 216, 200), accent: rgb(180, 83, 9), text: rgb(28, 25, 23), dim: rgb(107, 101, 94) },
+    // win11-fluent-light: crisp Win11 Fluent light with system blue accent
+    Pal { bg: rgb(243, 243, 243), line: rgb(229, 229, 229), hover: rgb(235, 235, 237), active: rgb(223, 223, 226), accent: rgb(0, 103, 192), text: rgb(25, 25, 27), dim: rgb(95, 95, 102) },
 ];
 
 /// Status colours shared by every style (Apple's dark-mode system green, yellow, red).

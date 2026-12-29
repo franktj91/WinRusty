@@ -107,8 +107,55 @@ pub(super) fn cached_icon_with<V: Copy + PartialEq>(
     }
 }
 
+/// Like `cached_icon_with`, with a bounded per-key retry cap on null results so transient misses recover
+/// without hammering disk/shell forever.
+pub(super) fn cached_icon_retry_with<V: Copy + PartialEq>(
+    cache: &RefCell<HashMap<String, V>>,
+    fails: &RefCell<HashMap<String, u8>>,
+    key: &str,
+    max_retries: u8,
+    empty: V,
+    load: impl FnOnce() -> V,
+    is_null: impl Fn(V) -> bool,
+    destroy: impl Fn(V),
+) -> V {
+    if let Some(v) = cache.borrow().get(key).copied() {
+        return v;
+    }
+    if fails.borrow().get(key).copied().unwrap_or(0) >= max_retries {
+        return empty;
+    }
+    let v = load();
+    if is_null(v) {
+        let mut f = fails.borrow_mut();
+        if f.len() > 512 {
+            f.clear();
+        }
+        let n = f.entry(key.to_string()).or_insert(0);
+        *n = n.saturating_add(1);
+        return v;
+    }
+    fails.borrow_mut().remove(key);
+    let mut m = cache.borrow_mut();
+    if let Some(&existing) = m.get(key) {
+        if existing != v {
+            destroy(v);
+        }
+        existing
+    } else {
+        m.insert(key.to_string(), v);
+        v
+    }
+}
+
 unsafe fn cached_exe_icon(key: &str, load: impl FnOnce() -> HICON) -> HICON {
-    EXE_ICONS.with(|c| cached_icon_with(c, key, load, |ic| ic.is_null(), |ic| { DestroyIcon(ic); }))
+    if let Some(ic) = EXE_ICONS.with_borrow(|m| m.get(key).copied()) {
+        return ic;
+    }
+    if EXE_ICON_FAILS.with_borrow(|m| m.get(key).copied().unwrap_or(0)) >= MAX_EXE_ICON_RETRIES {
+        return null_mut();
+    }
+    EXE_ICONS.with(|c| EXE_ICON_FAILS.with(|f| cached_icon_retry_with(c, f, key, MAX_EXE_ICON_RETRIES, null_mut(), load, |ic| ic.is_null(), |ic| { DestroyIcon(ic); })))
 }
 
 /// Cached AUMID icon lookup in `EXE_ICONS` with bounded retries on null so transient shell/startup failures

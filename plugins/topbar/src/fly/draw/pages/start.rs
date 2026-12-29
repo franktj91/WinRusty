@@ -67,6 +67,9 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
         }
     }
 
+    let w11 = style().is_win11();
+    let hov_r = sc(if w11 { 6 } else { 8 });
+    let header_r = sc(if w11 { 4 } else { 6 });
     let now = std::time::Instant::now();
     for (node_idx, node) in layout.nodes.iter().enumerate() {
         match node {
@@ -82,7 +85,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                 let row_rc = start_node_rect(12, *top, w - 12, *bottom, sy);
                 if RectVisible(dc, &row_rc) != 0 {
                     let is_hot = !drag_on && over == Some(Act::LetterHeader(node_idx));
-                    row_glow(dc, 5_000_000 + node_idx as i32, is_hot, row_rc, pal().bg, hov, sc(6));
+                    row_glow(dc, 5_000_000 + node_idx as i32, is_hot, row_rc, pal().bg, hov, header_r);
                     SelectObject(dc, f_label);
                     text(dc, label, start_node_rect(24, *top, w - 24, *bottom, sy), pal().text, DT_LEFT);
                     SelectObject(dc, f_txt);
@@ -111,10 +114,10 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                 let base = if sel { mix(pal().bg, pal().accent, 0.12) } else { pal().bg };
                 if pulse > 0.0 || sel {
                     BUSY.set(BUSY.get() || pulse > 0.0);
-                    fill(dc, box_rc, mix(base, pal().accent, 0.45 * pulse), sc(8));
+                    fill(dc, box_rc, mix(base, pal().accent, 0.45 * pulse), hov_r);
                 }
                 let is_hot = !drag_on && over == Some(Act::PinItem(*idx));
-                row_glow(dc, 2_000_000 + *idx as i32, is_hot, box_rc, base, if sel { mix(hov, pal().accent, 0.16) } else { hov }, sc(8));
+                row_glow(dc, 2_000_000 + *idx as i32, is_hot, box_rc, base, if sel { mix(hov, pal().accent, 0.16) } else { hov }, hov_r);
                 draw_pin_tile(dc, rc, item, &apps, card, f_small, f_txt, icons.pin);
             }
             StartNode::AppRow { idx, left, top, right, bottom, tile } => {
@@ -132,10 +135,10 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                 let base = if sel { mix(pal().bg, pal().accent, 0.12) } else { pal().bg };
                 if pulse > 0.0 || sel {
                     BUSY.set(BUSY.get() || pulse > 0.0);
-                    fill(dc, box_rc, mix(base, pal().accent, 0.45 * pulse), sc(8));
+                    fill(dc, box_rc, mix(base, pal().accent, 0.45 * pulse), hov_r);
                 }
                 let is_hot = !drag_on && over == Some(Act::App(*idx));
-                row_glow(dc, 3_000_000 + *idx as i32, is_hot, box_rc, base, if sel { mix(hov, pal().accent, 0.16) } else { hov }, sc(8));
+                row_glow(dc, 3_000_000 + *idx as i32, is_hot, box_rc, base, if sel { mix(hov, pal().accent, 0.16) } else { hov }, hov_r);
                 if sel && !*tile {
                     fill(dc, RECT { left: rc.left, top: rc.top + sc(10), right: rc.left + sc(3), bottom: rc.bottom - sc(10) }, pal().accent, sc(3));
                 }

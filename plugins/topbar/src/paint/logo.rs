@@ -110,7 +110,7 @@ unsafe fn win11_logo(dc: HDC, r: RECT, hover: f32, press: f32) {
     let tint = [mix(pal().accent, pal().text, 0.35), mix(pal().accent, pal().text, 0.15), mix(pal().accent, pal().text, 0.15), pal().accent];
     for (k, (dx, dy)) in [(0, 0), (1, 0), (0, 1), (1, 1)].into_iter().enumerate() {
         let (px, py) = (x0 + dx * step, y0 + dy * step);
-        unsafe { fill(dc, RECT { left: px, top: py, right: px + t, bottom: py + t }, tint[k], sc(3)) };
+        unsafe { fill(dc, RECT { left: px, top: py, right: px + t, bottom: py + t }, tint[k], sc(1)) };
     }
 }
 

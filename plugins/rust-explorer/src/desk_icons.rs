@@ -89,13 +89,24 @@ unsafe fn shil_px(shil: i32) -> i32 {
     SHGetImageList::<IImageList>(shil).and_then(|il| il.GetIconSize(&mut cx, &mut cy)).map_or(48, |_| cx)
 }
 
+/// Process-lifetime handle to the system large image list (shared, never destroyed).
+pub(crate) unsafe fn sys_large_imagelist() -> isize {
+    use std::sync::atomic::{AtomicIsize, Ordering::Relaxed};
+    static SYS_IL: AtomicIsize = AtomicIsize::new(0);
+    let cached = SYS_IL.load(Relaxed);
+    if cached != 0 { return cached; }
+    let mut fi: SHFILEINFOW = std::mem::zeroed();
+    let src = SHGetFileInfoW(w("C:\\").as_ptr(), 0, &mut fi, size_of::<SHFILEINFOW>() as u32, SHGFI_SYSICONINDEX | SHGFI_LARGEICON) as isize;
+    if src != 0 { SYS_IL.store(src, Relaxed); }
+    src
+}
+
 unsafe fn build_scaled(idx: i32, px: i32) -> Option<(Box<[u32]>, *mut GpBitmap)> {
     let px = px.max(1);
     let want = choose_shil(px);
     let mut hi = shil_icon(want, idx);
     if hi.is_null() {
-        let mut fi: SHFILEINFOW = std::mem::zeroed();
-        let src = SHGetFileInfoW(w("C:\\").as_ptr(), 0, &mut fi, size_of::<SHFILEINFOW>() as u32, SHGFI_SYSICONINDEX | SHGFI_LARGEICON);
+        let src = sys_large_imagelist();
         hi = ImageList_GetIcon(src as _, idx, ILD_NORMAL);
     }
     if hi.is_null() { return None; }

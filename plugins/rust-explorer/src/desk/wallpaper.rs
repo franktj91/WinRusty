@@ -233,7 +233,10 @@ thread_local! {
     static LIST_OFFSET: Cell<(i32, i32)> = const { Cell::new((0, 0)) };
     static CHECK_WORK_AREA: Cell<bool> = const { Cell::new(true) };
     static WPE_POLL_LEFT: Cell<u8> = const { Cell::new(0) };
+    static LAST_PLACE: std::cell::RefCell<Option<(isize, [i32; 4], Vec<[i32; 4]>)>> = const { std::cell::RefCell::new(None) };
 }
+
+fn rect_key(r: RECT) -> [i32; 4] { [r.left, r.top, r.right, r.bottom] }
 
 pub fn list_offset() -> (i32, i32) { LIST_OFFSET.get() }
 
@@ -254,22 +257,28 @@ fn work_bounds(areas: &[RECT], width: i32, height: i32) -> RECT {
 // Keep the bounding window and the native ListView's individual placement areas in sync.
 // A shared top inset alone cannot represent a left bar next to a bottom bar.
 pub fn place_list(list: HWND) {
+    CHECK_WORK_AREA.set(false);
     let (vx, vy, width, height) = virt();
     let mut monitors = super::wall::monitors(vx, vy);
     monitors.sort_by_key(|m| (m.left, m.top) != (-vx, -vy));
     let mut areas: Vec<_> = monitors.iter().map(|m| work_area(*m, (vx, vy))).collect();
     let b = work_bounds(&areas, width, height);
     LIST_OFFSET.set((b.left, b.top));
-    unsafe { MoveWindow(list, b.left, b.top, b.right - b.left, b.bottom - b.top, 1) };
     for a in &mut areas {
         a.left -= b.left;
         a.right -= b.left;
         a.top -= b.top;
         a.bottom -= b.top;
     }
+    let bk = rect_key(b);
+    let ak: Vec<[i32; 4]> = areas.iter().copied().map(rect_key).collect();
+    let unchanged = LAST_PLACE.with_borrow(|last| last.as_ref().is_some_and(|(h, lb, la)| *h == list as isize && *lb == bk && *la == ak));
+    if unchanged { return; }
+    unsafe { MoveWindow(list, b.left, b.top, b.right - b.left, b.bottom - b.top, 1) };
     if !areas.is_empty() && areas.len() <= 16 {
         put(list, LVM_SETWORKAREAS, areas.len(), areas.as_ptr() as isize);
     }
+    LAST_PLACE.with_borrow_mut(|last| *last = Some((list as isize, bk, ak)));
 }
 
 pub fn work_area_changed() { CHECK_WORK_AREA.set(true); }
