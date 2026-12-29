@@ -3,7 +3,7 @@ use super::write_update_state;
 use crate::{t, tf};
 
 /// Official signed releases base URL.
-pub const RELEASE_BASE: &str = "https://github.com/HuhDept/WinRust/releases";
+pub const RELEASE_BASE: &str = "https://github.com/franktj91/WinRusty/releases";
 
 /// Releases carry x64 exes only. A build for another CPU must not take them: the updater would replace its native programs
 /// with emulated ones. Such a build is updated by building a newer one and running it.
@@ -228,7 +228,7 @@ pub fn check_latest_unelevated(installed_ver: &str) -> Result<Option<String>, St
     }
     let url = format!("{RELEASE_BASE}/latest/download/manifest.txt");
     let out = std::process::Command::new(crate::launch::system_program("curl.exe"))
-        .args(["-sSL", "--retry", "1", "--max-time", "15", "-w", "\n__HTTP__%{http_code}", &url])
+        .args(["-q", "-sSL", "--proto", "=https", "--proto-redir", "=https", "--retry", "1", "--max-time", "15", "-w", "\n__HTTP__%{http_code}", &url])
         .creation_flags(0x0800_0000)
         .output()
         .map_err(|e| friendly_update_error(&e.to_string()))?;

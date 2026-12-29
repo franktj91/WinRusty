@@ -18,6 +18,52 @@ fn parts(url: &str) -> Option<(bool, String)> {
     (!host.is_empty() && host.chars().all(|c| c.is_ascii_alphanumeric() || "-._:[]".contains(c))).then_some((c.nScheme == INTERNET_SCHEME_HTTPS, host))
 }
 
+/// The host (without IPv6 brackets) and port of an http(s) URL, for DNS resolution before connecting.
+pub(super) fn host_port(url: &str) -> Option<(String, u16)> {
+    let mut host = [0u16; 256];
+    let mut c: URL_COMPONENTSW = unsafe { std::mem::zeroed() };
+    c.dwStructSize = size_of::<URL_COMPONENTSW>() as u32;
+    (c.lpszHostName, c.dwHostNameLength) = (host.as_mut_ptr(), host.len() as u32);
+    if unsafe { InternetCrackUrlW(wide(url).as_ptr(), 0, 0, &mut c) } == 0 || ![INTERNET_SCHEME_HTTP, INTERNET_SCHEME_HTTPS].contains(&c.nScheme) {
+        return None;
+    }
+    let host = String::from_utf16_lossy(host.get(..c.dwHostNameLength as usize)?).to_lowercase();
+    if host.is_empty() || !host.chars().all(|c| c.is_ascii_alphanumeric() || "-._:[]".contains(c)) {
+        return None;
+    }
+    let bare = host.strip_prefix('[').and_then(|s| s.strip_suffix(']')).unwrap_or(&host);
+    let port = if c.nPort != 0 { c.nPort } else if c.nScheme == INTERNET_SCHEME_HTTPS { 443 } else { 80 };
+    Some((bare.to_string(), port))
+}
+
+/// Whether an IP address is loopback, private, link-local, ULA, unspecified, multicast,
+/// CGNAT/reserved, or an IPv4-mapped IPv6 address wrapping one of those.
+pub(super) fn is_private_ip(ip: std::net::IpAddr) -> bool {
+    match ip {
+        std::net::IpAddr::V4(v4) => {
+            let [a, b, ..] = v4.octets();
+            v4.is_loopback()
+                || v4.is_private()
+                || v4.is_link_local()
+                || v4.is_unspecified()
+                || v4.is_multicast()
+                || a == 0
+                || a >= 224
+                || (a, b & 0xC0) == (100, 64)
+        }
+        std::net::IpAddr::V6(v6) => {
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                return is_private_ip(std::net::IpAddr::V4(v4));
+            }
+            v6.is_loopback()
+                || v6.is_unspecified()
+                || v6.is_multicast()
+                || (v6.segments()[0] & 0xFE00) == 0xFC00 // ULA fc00::/7
+                || (v6.segments()[0] & 0xFFC0) == 0xFE80 // link-local fe80::/10
+        }
+    }
+}
+
 /// The address to download for `s`; None when it is not an http(s) one. Unsplash and Pexels pictures lose their size
 /// parameters: the original is fetched, not a small preview.
 pub(super) fn picture_url(s: &str) -> Option<String> {
@@ -158,6 +204,47 @@ mod tests {
         }
         for html in ["<p>no picture</p>", r#"<meta property="og:image">"#, r#"<meta property="og:image" content="https://x"#, r#"<meta property="og:image" content="http://192.168.1.1/x.png">"#, "<meta property=og:image content=https://192.168.1.\u{200B}1/x.png>", "<meta", "<meta =", "<meta ==>"] {
             assert_eq!(og(html), None, "{html}");
+        }
+    }
+
+    #[test]
+    fn private_and_special_ips_are_blocked() {
+        for s in [
+            "127.0.0.1",
+            "10.0.0.1",
+            "172.16.0.1",
+            "172.31.255.254",
+            "192.168.1.10",
+            "169.254.169.254",
+            "0.0.0.0",
+            "224.0.0.1",
+            "255.255.255.255",
+            "100.64.0.1",
+            "::1",
+            "::",
+            "fe80::1",
+            "fc00::1",
+            "fd12:3456::1",
+            "ff02::1",
+            "::ffff:127.0.0.1",
+            "::ffff:10.0.0.5",
+            "::ffff:192.168.0.1",
+            "::ffff:169.254.169.254",
+        ] {
+            let ip: std::net::IpAddr = s.parse().unwrap();
+            assert!(is_private_ip(ip), "{s}");
+        }
+        for s in [
+            "8.8.8.8",
+            "1.1.1.1",
+            "172.15.255.255",
+            "172.32.0.1",
+            "100.128.0.1",
+            "2606:4700::1111",
+            "::ffff:8.8.8.8",
+        ] {
+            let ip: std::net::IpAddr = s.parse().unwrap();
+            assert!(!is_private_ip(ip), "{s}");
         }
     }
 }

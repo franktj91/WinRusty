@@ -150,9 +150,19 @@ pub(crate) const APPCOMMAND_MEDIA_PAUSE: u32 = 47;
 /// ourselves fail instead of crashing, and nothing is written unless the struct holds a live window.
 pub(crate) unsafe fn min_rect(info: usize, bar: HWND) -> bool {
     use windows_sys::Win32::System::Diagnostics::Debug::{ReadProcessMemory, WriteProcessMemory};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, ISMEX_SEND, InSendMessageEx};
+    if info == 0
+        || info % std::mem::align_of::<usize>() != 0
+        || (InSendMessageEx(null_mut()) & ISMEX_SEND) == 0
+    {
+        return false;
+    }
     let me = windows_sys::Win32::System::Threading::GetCurrentProcess();
     let mut got: ShellHookInfo = zeroed();
-    if ReadProcessMemory(me, info as *const _, &mut got as *mut _ as *mut _, size_of::<ShellHookInfo>(), null_mut()) == 0 || IsWindow(got.hwnd) == 0 {
+    if ReadProcessMemory(me, info as *const _, &mut got as *mut _ as *mut _, size_of::<ShellHookInfo>(), null_mut()) == 0
+        || IsWindow(got.hwnd) == 0
+        || GetAncestor(got.hwnd, GA_ROOT) != got.hwnd
+    {
         return false;
     }
     let (w, l) = (got.hwnd, bar_layout(bar));

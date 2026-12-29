@@ -81,6 +81,7 @@ pub(crate) unsafe fn win_icon(w: HWND, aumid: &str) -> HICON {
 
 /// Inserts a loaded icon into `cache` without holding a `RefCell` borrow across `load()`,
 /// destroying a duplicate value if a re-entrant call populated the same key first.
+#[cfg(test)]
 pub(super) fn cached_icon_with<V: Copy + PartialEq>(
     cache: &RefCell<HashMap<String, V>>,
     key: &str,

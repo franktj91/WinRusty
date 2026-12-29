@@ -58,10 +58,27 @@ pub(crate) fn curl_args(expiry: Expiry, name: &str, mime: &str) -> Vec<String> {
     ]
 }
 
+const ALLOWED_PREFIXES: &[&str] = &[
+    "https://litter.catbox.moe/",
+    "https://files.catbox.moe/",
+];
+
+fn has_allowed_prefix(link: &str) -> bool {
+    ALLOWED_PREFIXES.iter().any(|p| {
+        link.len() >= p.len()
+            && link.is_char_boundary(p.len())
+            && link[..p.len()].eq_ignore_ascii_case(p)
+    })
+}
+
 /// The plain-text answer of the host: the picture's address.
 pub(crate) fn parse_response(body: &str) -> Result<String, String> {
     let link = body.trim();
-    if link.starts_with("https://") && !link.contains(char::is_whitespace) {
+    if link.len() <= 256
+        && !link.chars().any(|c| c.is_whitespace() || c.is_control())
+        && !link.contains('@')
+        && has_allowed_prefix(link)
+    {
         Ok(link.to_string())
     } else {
         Err(link.chars().take(200).collect())
@@ -93,8 +110,25 @@ mod tests {
 
     #[test]
     fn answers() {
-        assert_eq!(parse_response("  https://litter.catbox.moe/abc.png\r\n"), Ok("https://litter.catbox.moe/abc.png".into()));
+        assert_eq!(
+            parse_response("  https://litter.catbox.moe/abc123.png\r\n"),
+            Ok("https://litter.catbox.moe/abc123.png".into())
+        );
+        assert_eq!(
+            parse_response("https://files.catbox.moe/xyz.png"),
+            Ok("https://files.catbox.moe/xyz.png".into())
+        );
+        assert_eq!(
+            parse_response("HTTPS://LITTER.CATBOX.MOE/abc.png"),
+            Ok("HTTPS://LITTER.CATBOX.MOE/abc.png".into())
+        );
         assert!(parse_response("<html>error</html>").is_err());
-        assert!(parse_response("https://x.test/a b").is_err());
+        assert!(parse_response("https://litter.catbox.moe/a b").is_err());
+        assert!(parse_response("https://litter.catbox.moe/a\x00b").is_err());
+        assert!(parse_response("https://evil.example/a.png").is_err());
+        assert!(parse_response("https://litter.catbox.moe@evil.example/a").is_err());
+        let long = format!("https://litter.catbox.moe/{}.png", "a".repeat(240));
+        assert!(long.len() > 256);
+        assert!(parse_response(&long).is_err());
     }
 }

@@ -796,11 +796,22 @@ fn fit_on_screen(window: &Window) {
 }
 
 fn open_url(u: &str) {
-    if !(u.starts_with("https://") || u.starts_with("http://")) {
+    if !(u.starts_with("https://") || u.starts_with("http://"))
+        || u.len() > 2048
+        || u.chars().any(|c| c.is_control() || c.is_whitespace() || matches!(c, '"' | '<' | '>' | '\\'))
+    {
         return;
     }
     #[cfg(target_os = "windows")]
-    let r = std::process::Command::new("explorer").arg(u).spawn();
+    let r = {
+        let explorer = std::env::var_os("SystemRoot")
+            .filter(|s| !s.is_empty())
+            .map(|root| std::path::PathBuf::from(root).join("explorer.exe"));
+        match explorer {
+            Some(exe) => std::process::Command::new(exe).arg(u).spawn(),
+            None => Err(std::io::Error::new(std::io::ErrorKind::NotFound, "SystemRoot not set")),
+        }
+    };
     #[cfg(target_os = "macos")]
     let r = std::process::Command::new("open").arg(u).spawn();
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]

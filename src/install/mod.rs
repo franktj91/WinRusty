@@ -69,7 +69,11 @@ pub(crate) fn start_lnk(name: &str) -> PathBuf {
 }
 
 pub(crate) fn shortcut(lnk: &Path, target: &Path, args: &str) -> Result<(), String> {
-    run("powershell", &["-NoProfile", "-Command", &format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}'); $s.TargetPath='{}'; $s.Arguments='{args}'; $s.Save()", lnk.display(), target.display())])
+    let esc = |s: &str| s.replace('\'', "''");
+    let lnk = esc(&lnk.display().to_string());
+    let target = esc(&target.display().to_string());
+    let args = esc(args);
+    run("powershell", &["-NoProfile", "-Command", &format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{lnk}'); $s.TargetPath='{target}'; $s.Arguments='{args}'; $s.Save()")])
 }
 
 pub(crate) fn log(s: &str) {

@@ -59,7 +59,7 @@ pub(super) fn central_directory<F: Read + Seek>(f: &mut F, mut visit: impl FnMut
             (count, size, start) = (u64_at(&z, 32), u64_at(&z, 40), u64_at(&z, 48));
         }
     }
-    if size > 1 << 30 {
+    if size > 64 << 20 {
         return Err(bad(winrust_common::t!("Центральный каталог слишком велик", "central directory is too big", ar: "الدليل المركزي كبير جدًا", zh: "压缩包中央目录过大", tw: "壓縮檔中央目錄過大", ja: "中央ディレクトリが大きすぎます", pt: "Diretório central muito grande", cs: "Příliš velký centrální adresář", es: "Directorio central demasiado grande", de: "Zentrales Verzeichnis zu groß", fr: "Répertoire central trop volumineux", tr: "Merkez dizin çok büyük", ko: "중앙 디렉터리가 너무 큽니다", uk: "Центральний каталог завеликий", pl: "katalog centralny jest zbyt duży")));
     }
     // A self-extracting archive has a program before it, and its offsets may not count that: then the directory is not at `start`.
@@ -105,6 +105,14 @@ pub(super) fn central_directory<F: Read + Seek>(f: &mut F, mut visit: impl FnMut
         e.offset = e.offset.saturating_add(before);
         visit(decode_name(&cd[i + 46..i + 46 + nl], flags, code_page), e);
         i += 46 + nl + el + cl;
+    }
+    Ok(())
+}
+
+/// Rejects entries with an extreme compression ratio (potential zip bomb).
+fn check_zip_bomb(csize: u64, usize_: u64) -> Result<(), &'static str> {
+    if usize_ > 16 * 1024 * 1024 && usize_ / csize.max(1) > 1000 {
+        return Err("suspicious compression ratio (possible zip bomb)");
     }
     Ok(())
 }
@@ -224,6 +232,7 @@ fn unpack(archive: &Path, out: &Path, names: Option<&[String]>, total: impl FnOn
         if e.flags & 1 != 0 {
             return Err(format!("{name}: {}", winrust_common::t!("Зашифрованные файлы не поддерживаются", "encrypted entries are not supported", ar: "الإدخالات المشفرة غير مدعومة", zh: "暂不支持加密文件", tw: "不支援加密檔案", ja: "暗号化ファイルはサポートされていません", pt: "Entradas criptografadas não são aceitas", cs: "Šifrované položky nejsou podporovány", es: "No se admiten entradas cifradas", de: "Verschlüsselte Einträge werden nicht unterstützt", fr: "Entrées chiffrées non prises en charge", tr: "Şifreli girdiler desteklenmiyor", ko: "암호화된 항목은 지원되지 않습니다", uk: "Зашифровані файли не підтримуються", pl: "zaszyfrowane wpisy nie są obsługiwane")));
         }
+        check_zip_bomb(e.csize, e.usize).map_err(|msg| format!("{name}: {msg}"))?;
         let ctx = |x: io::Error| if x.kind() == io::ErrorKind::Interrupted { "cancelled".to_string() } else { format!("{name}: {x}") };
         let lh = read_at(&mut f, e.offset, 30).map_err(ctx)?;
         if u32_at(&lh, 0) != 0x0403_4b50 {
@@ -238,6 +247,18 @@ fn unpack(archive: &Path, out: &Path, names: Option<&[String]>, total: impl FnOn
         }
         let mut w = BufWriter::with_capacity(1 << 20, fs::File::create(&path).map_err(ctx)?);
         let src = io::BufReader::with_capacity(1 << 16, (&mut f).take(e.csize));
+        let mut written = 0u64;
+        let mut bombed = false;
+        let mut capped_step = |k: u64| match written.checked_add(k) {
+            Some(next) if next <= e.usize => {
+                written = next;
+                step(k)
+            }
+            _ => {
+                bombed = true;
+                false
+            }
+        };
         let (crc, size) = match e.method {
             0 => {
                 let mut src = src;
@@ -247,16 +268,30 @@ fn unpack(archive: &Path, out: &Path, names: Option<&[String]>, total: impl FnOn
                     if k == 0 {
                         break;
                     }
+                    let next = n.checked_add(k as u64).ok_or_else(|| format!("{name}: decompressed size exceeds header limit"))?;
+                    if next > e.usize {
+                        return Err(format!("{name}: decompressed size exceeds header limit"));
+                    }
                     crc = crc32(crc, &buf[..k]);
-                    n += k as u64;
+                    n = next;
                     w.write_all(&buf[..k]).map_err(ctx)?;
-                    if !step(k as u64) {
-                        return Err("cancelled".into());
+                    if !capped_step(k as u64) {
+                        return Err(if bombed {
+                            format!("{name}: decompressed size exceeds header limit")
+                        } else {
+                            "cancelled".into()
+                        });
                     }
                 }
                 (crc, n)
             }
-            8 => inflate(src, &mut w, &mut step).map_err(ctx)?,
+            8 => inflate(src, &mut w, &mut capped_step).map_err(|x| {
+                if bombed {
+                    format!("{name}: decompressed size exceeds header limit")
+                } else {
+                    ctx(x)
+                }
+            })?,
             m => return Err(format!("{name}: {}", winrust_common::tf!("Метод сжатия {m} не поддерживается", "compression method {m} is not supported", ar: "طريقة الضغط {m} غير مدعومة", zh: "不支持压缩方法 {m}", tw: "不支援壓縮方法 {m}", ja: "圧縮方式 {m} はサポートされていません", pt: "Método de compressão {m} não aceito", cs: "Metoda komprese {m} není podporována", es: "Método de compresión {m} no admitido", de: "Kompressionsmethode {m} wird nicht unterstützt", fr: "Méthode de compression {m} non prise en charge", tr: "{m} sıkıştırma yöntemi desteklenmiyor", ko: "압축 방식 {m}은 지원되지 않습니다", uk: "Метод стиснення {m} не підтримується", pl: "metoda kompresji {m} nie jest obsługiwana"))),
         };
         let file = w.into_inner().map_err(|x| ctx(x.into_error()))?;
@@ -272,4 +307,21 @@ fn unpack(archive: &Path, out: &Path, names: Option<&[String]>, total: impl FnOn
         set_mtime(&p, t); // last and deepest first: writing into a folder changes its time
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check_zip_bomb;
+
+    #[test]
+    fn zip_bomb_ratio_guard() {
+        // Extreme ratio on large entry is rejected
+        assert!(check_zip_bomb(1024, 100 * 1024 * 1024).is_err());
+        assert!(check_zip_bomb(0, 17 * 1024 * 1024).is_err());
+        // Small entries are allowed regardless of ratio
+        assert!(check_zip_bomb(10, 16 * 1024 * 1024).is_ok());
+        // Normal ratios on large entries are allowed
+        assert!(check_zip_bomb(10 * 1024 * 1024, 100 * 1024 * 1024).is_ok());
+        assert!(check_zip_bomb(1024 * 1024, 500 * 1024 * 1024).is_ok());
+    }
 }

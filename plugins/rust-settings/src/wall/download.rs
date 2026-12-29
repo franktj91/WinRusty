@@ -1,8 +1,8 @@
 //! Downloading with WinINet: limits, redirects, and whether the answer arrived whole.
 
-use super::{address::follow, image::{image_kind, is_whole}};
+use super::{address::{follow, host_port, is_private_ip}, image::{image_kind, is_whole}};
 use crate::*;
-use std::{ffi::c_void, time::{Duration, Instant}};
+use std::{ffi::c_void, net::ToSocketAddrs, time::{Duration, Instant}};
 use windows_sys::Win32::Networking::WinInet::*;
 
 /// The largest picture downloaded; it is held in memory until it is known to be one.
@@ -50,8 +50,13 @@ impl Handle {
 }
 
 /// Downloads `url`: where it was in the end, and at most MAX_BYTES. Redirects are followed here, not by WinINet, so that each
-/// one is checked (`follow`). Nothing is written to the disk cache. `until`: when to give up.
+/// one is checked (`follow`). Resolved IPs are checked against `is_private_ip` before each request to block DNS-to-private-IP SSRF.
+/// Nothing is written to the disk cache. `until`: when to give up.
 pub(super) fn fetch(url: &str, until: Instant) -> Result<(String, Vec<u8>), String> {
+    fetch_inner(url, until, false)
+}
+
+fn fetch_inner(url: &str, until: Instant, allow_local: bool) -> Result<(String, Vec<u8>), String> {
     let net = Handle(unsafe { InternetOpenW(wide("WinRust-settings").as_ptr(), INTERNET_OPEN_TYPE_PRECONFIG, null(), null(), 0) });
     let ms = 30_000u32; // without an answer or data
     for opt in [INTERNET_OPTION_CONNECT_TIMEOUT, INTERNET_OPTION_RECEIVE_TIMEOUT] {
@@ -62,6 +67,20 @@ pub(super) fn fetch(url: &str, until: Instant) -> Result<(String, Vec<u8>), Stri
     for _ in 0..=MAX_REDIRECTS {
         if Instant::now() >= until {
             return Err(stopped());
+        }
+        if !allow_local {
+            let (host, port) = host_port(&url).ok_or_else(not_opened)?;
+            let addrs = (host.as_str(), port).to_socket_addrs().map_err(|_| not_opened())?;
+            let mut any = false;
+            for addr in addrs {
+                any = true;
+                if is_private_ip(addr.ip()) {
+                    return Err(not_opened());
+                }
+            }
+            if !any {
+                return Err(not_opened());
+            }
         }
         let h = Handle(unsafe { InternetOpenUrlW(net.0, wide(&url).as_ptr(), null(), 0, FLAGS, 0) });
         // no connection and no readable status are the same here: there is nothing to trust
@@ -147,7 +166,7 @@ mod tests {
             ("/cut-in-a-chunk", "200 OK\r\nTransfer-Encoding: chunked\r\n\r\n8\r\nGIF89a\x01\0\r\n6\r\n\x01\0\0\0"),
             ("/huge", "200 OK\r\nContent-Length: 67108865\r\n\r\nBM"),
         ]);
-        let get = |path: &str| fetch(&format!("{base}{path}"), Instant::now() + MAX_TIME);
+        let get = |path: &str| fetch_inner(&format!("{base}{path}"), Instant::now() + MAX_TIME, true);
         for (path, body) in [("/ok", &b"BMok"[..]), ("/unsized", b"page"), ("/chunks", b"GIF89a\x01\0\x01\0\0\0\0;")] {
             assert_eq!(get(path), Ok((format!("{base}{path}"), body.to_vec())));
         }
@@ -187,7 +206,7 @@ mod tests {
 
     #[test]
     fn a_download_without_a_length_stops_at_the_limit() {
-        let get = |count| fetch(&unsized_answer(count, 1 << 20, Duration::ZERO), Instant::now() + MAX_TIME).map(|(_, data)| data.len());
+        let get = |count| fetch_inner(&unsized_answer(count, 1 << 20, Duration::ZERO), Instant::now() + MAX_TIME, true).map(|(_, data)| data.len());
         assert_eq!((get(64), get(65)), (Ok(MAX_BYTES), Err(too_large())));
     }
 
@@ -196,9 +215,15 @@ mod tests {
         // many full buffers, and single bytes that would take minutes to fill one; each goes on for twenty seconds
         for (count, piece, pause) in [(2000, 8 << 10, 10), (200, 1, 100)] {
             let (base, start) = (unsized_answer(count, piece, Duration::from_millis(pause)), Instant::now());
-            assert_eq!(fetch(&base, start + Duration::from_millis(500)).map(|(_, data)| data.len()), Err(stopped()));
+            assert_eq!(fetch_inner(&base, start + Duration::from_millis(500), true).map(|(_, data)| data.len()), Err(stopped()));
             assert!(start.elapsed() < Duration::from_secs(10), "{piece} bytes at a time: {:?}", start.elapsed());
-            assert_eq!(fetch(&base, start), Err(stopped())); // no request after it either
+            assert_eq!(fetch_inner(&base, start, true), Err(stopped())); // no request after it either
         }
+    }
+
+    #[test]
+    fn public_fetch_blocks_private_ip_targets() {
+        let base = serve(&[("/ok", "200 OK\r\nContent-Length: 4\r\n\r\nBMok")]);
+        assert_eq!(fetch(&format!("{base}/ok"), Instant::now() + MAX_TIME), Err(not_opened()));
     }
 }

@@ -73,6 +73,7 @@ fn balloon(d: &[u8], name: &str) -> Option<notif::Note> {
 /// show (#545). Accepted is false for a request the bar cannot carry out, above all NIM_MODIFY of an icon that was never
 /// added: a tray library that first tries to modify and only then adds trusts Shell_NotifyIcon's answer and would
 /// otherwise never add its icon.
+#[cfg(test)]
 pub(super) unsafe fn tray_msg(d: &[u8]) -> (bool, bool) {
     let (ok, changed, _) = tray_msg_ex(d);
     (ok, changed)
